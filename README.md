@@ -13,7 +13,7 @@ Kalkulator, który porównuje umowę o pracę z B2B. Pokazuje, ile naprawdę zos
 
 **Demo w przeglądarce:** [szymonbakonis.pl/kalkulator-uop-b2b](https://szymonbakonis.pl/kalkulator-uop-b2b/) (pełna aplikacja bez AI). Instrukcja ze zrzutami ekranu jest w [demie](https://szymonbakonis.pl/kalkulator-uop-b2b/instrukcja/).
 
-**Stan:** w budowie. Obliczenia dla przepisów 2026 i 2027 są gotowe i w pełni pokryte testami. Aplikacja na Windows działa, a wersja na Androida jest sprawdzona na emulatorze i czeka na test na telefonie. Gotowych wydań do pobrania jeszcze nie ma.
+**Stan:** w budowie. Obliczenia dla przepisów 2026 i 2027 są gotowe i w pełni pokryte testami. Aplikacja na Windows działa, a wersja na Androida jest sprawdzona na emulatorze i czeka na test na telefonie. Instalator na Windows do pobrania: [wydanie 0.1.0](https://github.com/Bakeron/kalkulator-uop-b2b/releases/tag/v0.1.0) (wersja próbna).
 
 ## Co umie
 
@@ -43,7 +43,7 @@ Kwoty wpisane w kalkulatorze zostają na urządzeniu. Aplikacja nie ma analityki
 
 ## Instalacja
 
-Instalator `.exe` na Windows 10/11 powstaje poleceniem `npm run tauri build` (opis niżej). Gotowe wydania do pobrania pojawią się na GitHubie.
+Instalator `.exe` na Windows 10/11 jest do pobrania w [wydaniach na GitHubie](https://github.com/Bakeron/kalkulator-uop-b2b/releases) (pierwsze: [0.1.0](https://github.com/Bakeron/kalkulator-uop-b2b/releases/tag/v0.1.0)). Można go też zbudować samemu poleceniem `npm run tauri build` (opis niżej).
 
 > Aplikacja nie ma jeszcze płatnego podpisu cyfrowego, dlatego Windows (SmartScreen) albo antywirus (np. Avast) mogą przy pierwszym uruchomieniu sprawdzać ją przez kilka sekund albo pokazać ostrzeżenie. To normalne dla nowych, mało znanych programów.
 
@@ -109,4 +109,4 @@ Kalkulator UoP i B2B is a desktop calculator that compares a Polish employment c
 - It finds the B2B rate that gives the same net income as a given salary, and the other way round.
 - Every rate has a source and a status. A daily GitHub workflow watches the Sejm legal acts API and opens an issue when a relevant act is published.
 
-Tech: Tauri 2, React, TypeScript, Vitest (calculation module with 100% coverage). Work in progress, Windows first, Android later. Web demo: [szymonbakonis.pl/kalkulator-uop-b2b](https://szymonbakonis.pl/kalkulator-uop-b2b/). The app is in Polish and the full description is above. MIT license.
+Tech: Tauri 2, React, TypeScript, Vitest (calculation module with 100% coverage). Work in progress, Windows first, Android later. Windows installer: [release 0.1.0](https://github.com/Bakeron/kalkulator-uop-b2b/releases/tag/v0.1.0). Web demo: [szymonbakonis.pl/kalkulator-uop-b2b](https://szymonbakonis.pl/kalkulator-uop-b2b/). The app is in Polish and the full description is above. MIT license.
