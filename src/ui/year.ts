@@ -6,6 +6,7 @@
 import type { TaxForm } from "../calc/b2b";
 import type { Money } from "../calc/money";
 import type { CombinedYear } from "../calc/multi";
+import { isBusinessDay } from "../calc/calendar";
 import { monthRows } from "./model";
 
 export interface TapeMonth {
@@ -82,23 +83,44 @@ const RETURN_FORM: Record<TaxForm, string> = {
   ipbox: "PIT-36 albo PIT-36L z załącznikiem PIT/IP",
 };
 
+const MONTHS_OF = ["stycznia", "lutego", "marca", "kwietnia", "maja", "czerwca", "lipca", "sierpnia", "września", "października", "listopada", "grudnia"];
+
+/**
+ * A deadline on a Saturday, Sunday or holiday moves to the next business day (Ordynacja
+ * podatkowa art. 12 § 5) - e.g. 30 April 2028 (Sunday, then 1 May) is 2 May 2028.
+ */
+function due(year: number, month: number, day: number, source: string): { date: string; source: string } {
+  const d = new Date(year, month - 1, day);
+  while (!isBusinessDay(d.getFullYear(), d.getMonth() + 1, d.getDate())) d.setDate(d.getDate() + 1);
+  const moved = d.getDate() !== day || d.getMonth() !== month - 1;
+  return {
+    date: `${d.getDate()} ${MONTHS_OF[d.getMonth()]} ${d.getFullYear()}`,
+    source: moved ? `${source}; termin w dzień wolny przesuwa się na następny dzień roboczy (Ordynacja podatkowa art. 12 § 5)` : source,
+  };
+}
+
 /** Once a year, in the next year: the employer's PIT-11, the yearly returns, the yearly health settlement. */
 export function yearlyDeadlines(form: TaxForm, year: number): YearlyDeadline[] {
   const next = year + 1;
+  // The end of February: the 29th in a leap year.
+  const febEnd = new Date(next, 2, 0).getDate();
   return [
-    { date: `28 lutego ${next}`, who: "uop", what: "pracodawca wysyła PIT-11", source: "ustawa o PIT art. 39 ust. 1 - do końca lutego" },
-    { date: `30 kwietnia ${next}`, who: "uop", what: "zeznanie roczne PIT-37", source: "ustawa o PIT art. 45 ust. 1 - od 15 lutego do 30 kwietnia" },
+    { ...due(next, 2, febEnd, "ustawa o PIT art. 39 ust. 1 - do końca lutego"), who: "uop", what: "pracodawca wysyła PIT-11" },
+    { ...due(next, 4, 30, "ustawa o PIT art. 45 ust. 1 - od 15 lutego do 30 kwietnia"), who: "uop", what: "zeznanie roczne PIT-37" },
     {
-      date: `30 kwietnia ${next}`,
+      ...due(next, 4, 30, form === "ryczalt" ? "ustawa o ryczałcie art. 21 ust. 2 pkt 2" : "ustawa o PIT art. 45 ust. 1 i 4"),
       who: "b2b",
       what: `zeznanie roczne ${RETURN_FORM[form]} i dopłata podatku`,
-      source: form === "ryczalt" ? "ustawa o ryczałcie art. 21 ust. 2 pkt 2" : "ustawa o PIT art. 45 ust. 1 i 4",
     },
     {
-      date: `20 maja ${next}`,
+      ...due(
+        next,
+        5,
+        20,
+        "ustawa o świadczeniach opieki zdrowotnej art. 81 ust. 2k-2l - w dokumencie za miesiąc terminu zeznania (kwiecień), płatne do 20 maja",
+      ),
       who: "b2b",
       what: "roczne rozliczenie składki zdrowotnej (w deklaracji ZUS za kwiecień)",
-      source: "ustawa o świadczeniach opieki zdrowotnej art. 81 ust. 2k-2l - w dokumencie za miesiąc terminu zeznania (kwiecień), płatne do 20 maja",
     },
   ];
 }

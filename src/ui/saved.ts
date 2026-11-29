@@ -16,7 +16,7 @@ const SAVED_KEY = "scenarios";
 /** A few scenarios to compare, not an archive. */
 export const SAVED_MAX = 10;
 const NAME_MAX = 60;
-const MONEY_MAX = 100_000_000_00; // 100 mln zł in grosze - far above any real offer
+export const MONEY_MAX = 100_000_000_00; // 100 mln zł in grosze - far above any real offer
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -77,7 +77,7 @@ export function normalizeScenario(raw: unknown): Scenario {
       benefits: benefits(u.benefits, d.uop.benefits),
     },
     b2b: {
-      startDate: typeof b.startDate === "string" && /^(\d{4}-\d{2}-\d{2})?$/.test(b.startDate) ? b.startDate : d.b2b.startDate,
+      startDate: typeof b.startDate === "string" && /^((19|20)\d{2}-\d{2}-\d{2})?$/.test(b.startDate) ? b.startDate : d.b2b.startDate,
       startRelief: bool(b.startRelief, d.b2b.startRelief),
       preferential: bool(b.preferential, d.b2b.preferential),
       smallZusPlus: bool(b.smallZusPlus, d.b2b.smallZusPlus),

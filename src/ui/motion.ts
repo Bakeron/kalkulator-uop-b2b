@@ -13,9 +13,9 @@ export function motionReduced(): boolean {
 }
 
 /**
- * Applies a change to the page with a short cross-fade (a theme switch, a tab), or at once with
+ * Applies a change to the page with a short cross-fade (a theme switch, a switch), or at once with
  * reduced motion. `kind` lands on the root element as data-vt while it runs, so CSS can give one
- * kind of change its own movement (a tab slides its panel to the side the tab is on).
+ * kind of change its own movement. Tabs fade on their own (ui/fade.ts).
  */
 let running: ViewTransition | null = null;
 

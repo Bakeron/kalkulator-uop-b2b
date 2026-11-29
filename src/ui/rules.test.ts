@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import rates2026 from "../rates/2026.json";
 import rates2027 from "../rates/2027.json";
 import type { RatesFile } from "../calc/rates";
-import { counted, fileOn, ratesFor, rulesOptions, upcomingChanges, valueText } from "./rules";
+import { counted, fileOn, ratesFor, rulesOptions, splitSource, upcomingChanges, valueText } from "./rules";
 
 const f26 = rates2026 as RatesFile;
 const f27 = rates2027 as RatesFile;
@@ -116,5 +116,34 @@ describe("valueText", () => {
     expect(plain(valueText("preferentialMonths", 24))).toBe("24 mies.");
     expect(plain(valueText("ryczaltHealthThresholds", [60000, 300000]))).toBe("60 000 zł i 300 000 zł");
     expect(plain(valueText("childRelief", [1112.04, 2700]))).toBe("1 112,04 zł / 2 700 zł");
+  });
+});
+
+describe("splitSource", () => {
+  it("takes the journal as the link and keeps the article", () => {
+    expect(splitSource("ustawa o PIT art. 30c ust. 1 (Dz.U. 2026 poz. 592)")).toEqual({ ref: "Dz.U. 2026 poz. 592", rest: "ustawa o PIT art. 30c ust. 1" });
+    expect(splitSource("obwieszczenie MRPiPS z 19.11.2025 (M.P. 2025 poz. 1206)")).toEqual({ ref: "M.P. 2025 poz. 1206", rest: "obwieszczenie MRPiPS z 19.11.2025" });
+  });
+
+  it("keeps what follows the journal", () => {
+    expect(splitSource("ustawa budżetowa na 2026 art. 25-26 (Dz.U. 2026 poz. 62): Fundusz Pracy 1,00%")).toEqual({
+      ref: "Dz.U. 2026 poz. 62",
+      rest: "ustawa budżetowa na 2026 art. 25-26: Fundusz Pracy 1,00%",
+    });
+    expect(splitSource("ustawa o VAT art. 113 ust. 1 (Dz.U. 2026 poz. 1263; zmiana Dz.U. 2025 poz. 896 od 1.01.2026)").ref).toBe("Dz.U. 2026 poz. 1263");
+  });
+
+  it("without a journal: the act before the dash", () => {
+    expect(splitSource("ustawa o PIT art. 22d ust. 1 - sprzęt do 10 000 zł")).toEqual({ ref: "ustawa o PIT art. 22d ust. 1", rest: "sprzęt do 10 000 zł" });
+    expect(splitSource("interpelacja nr 8423")).toEqual({ ref: "interpelacja nr 8423", rest: "" });
+    expect(splitSource("druk 3150, art. 25-26 (FP 1,00%)")).toEqual({ ref: "druk 3150, art. 25-26", rest: "FP 1,00%" });
+  });
+
+  it("every source of the rates files gets a short link", () => {
+    for (const f of files)
+      for (const item of Object.values(f.items)) {
+        const { ref } = splitSource((item as { source: string }).source);
+        expect(ref.length).toBeLessThanOrEqual(60);
+      }
   });
 });

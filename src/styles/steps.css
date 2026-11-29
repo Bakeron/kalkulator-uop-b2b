@@ -10,7 +10,14 @@
   margin-top: 0.75rem !important;
 }
 
+.foot__help {
+  align-items: center;
+}
+
+/* The button and the link stand on one line (plan A39): both as boxes of the same height. */
 .foot__help .link {
+  display: inline-flex;
+  align-items: center;
   color: var(--ink);
   font-size: 1rem;
   min-height: 44px;
@@ -184,6 +191,11 @@
   background: transparent;
   color: var(--ink);
   cursor: pointer;
+  /* The underline is always there, only see-through - so it can fade in (plan A44). */
+  text-decoration-line: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 3px;
+  transition: text-decoration-color var(--t) var(--ease);
 }
 
 .steps__btn--go {
@@ -194,7 +206,6 @@
 
 @media (hover: hover) {
   .steps__btn:hover {
-    text-decoration: underline;
-    text-underline-offset: 3px;
+    text-decoration-color: currentColor;
   }
 }

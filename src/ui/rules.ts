@@ -258,3 +258,28 @@ export function counted(c: Change, chosen: RulesChoice, target: RatesFile): bool
 
 /** "sprawdzone 24.11.2026". */
 export const checkedText = (c: SourceInfo) => `sprawdzone ${dateShort(c.checked)}`;
+
+/** "Dz.U. 2026 poz. 592" or "M.P. 2025 poz. 1206" - the short name of where an act is printed. */
+const PRINTED = /(?:Dz\.U\.|M\.P\.) \d{4} poz\. \d+/;
+
+/**
+ * A source split for a short link (plan A31, B6 a): `ref` is where the act is printed (or the act
+ * and article when the source names no journal) and `rest` what else the source says.
+ * "ustawa o PIT art. 30c ust. 1 (Dz.U. 2026 poz. 592)" → "Dz.U. 2026 poz. 592" + "ustawa o PIT art. 30c ust. 1".
+ */
+export function splitSource(source: string): { ref: string; rest: string } {
+  const printed = source.match(PRINTED)?.[0];
+  if (printed) {
+    const rest = source
+      .replace(/\s*\([^()]*\)/, (group) => (group.includes(printed) ? "" : group))
+      .replace(printed, "")
+      .replace(/\s+([:,;])/g, "$1")
+      .replace(/^[\s:,;-]+|[\s:,;(-]+$/g, "")
+      .trim();
+    return { ref: printed, rest };
+  }
+  const dash = source.indexOf(" - ");
+  if (dash > 0) return { ref: source.slice(0, dash), rest: source.slice(dash + 3) };
+  const aside = source.match(/^(.+?) \((.+)\)$/);
+  return aside ? { ref: aside[1]!, rest: aside[2]! } : { ref: source, rest: "" };
+}

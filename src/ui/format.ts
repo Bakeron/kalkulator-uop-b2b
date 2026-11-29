@@ -30,9 +30,14 @@ export function dateShort(iso: string): string {
   return `${Number(d)}.${m}.${y}`;
 }
 
-/** "12 000", "12000,50", "12 000 zł" -> grosze; `null` when it is not an amount. */
+/**
+ * "12 000", "12000,50", "12 000 zł" -> grosze; `null` when it is not an amount. A dot before
+ * groups of 3 digits separates thousands, as often written in Poland ("15.000" = 15 000 zł).
+ */
 export function parseZl(text: string): Money | null {
-  const clean = text.replace(/zł/gi, "").replace(/[\s ]/g, "").replace(",", ".");
+  let clean = text.replace(/zł/gi, "").replace(/[\s ]/g, "");
+  if (/^\d{1,3}(\.\d{3})+(,\d{0,2})?$/.test(clean)) clean = clean.replace(/\./g, "");
+  clean = clean.replace(",", ".");
   if (clean === "" || !/^\d+(\.\d{0,2})?$/.test(clean)) return null;
   return Math.round(Number(clean) * 100);
 }

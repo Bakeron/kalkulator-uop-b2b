@@ -76,7 +76,7 @@ function b2bText(key: Part["key"], form: TaxForm): Text {
         name: "Składki na ZUS",
         short: "zależą od etapu firmy",
         detail:
-          "Płacisz sam, przelewem na swój rachunek składkowy w ZUS, do 20. dnia następnego miesiąca. Przez pierwsze 6 miesięcy firmy ulga na start (bez składek społecznych), potem 24 miesiące preferencyjnego ZUS. Przepis: Prawo przedsiębiorców, art. 18.",
+          "Płacisz sam, przelewem na swój rachunek składkowy w ZUS, do 20. dnia następnego miesiąca. Gdy w Założeniach są zaznaczone: przez pierwsze 6 miesięcy firmy ulga na start (bez składek społecznych), potem 24 miesiące preferencyjnego ZUS. Przepis: Prawo przedsiębiorców, art. 18.",
       };
     case "zdrowotna":
       return {
@@ -177,7 +177,7 @@ export default function Breakdown({ kind, title, wholeLabel, wholeShort, data, f
                   </span>
                 )}
               </div>
-              <div className="dims__detail" id={`${id}-${s.key}`} role="region" aria-label={t.name}>
+              <div className="dims__detail" id={`${id}-${s.key}`} role="region" aria-label={t.name} inert={!isOpen}>
                 <div>
                   <p>{t.detail}</p>
                 </div>

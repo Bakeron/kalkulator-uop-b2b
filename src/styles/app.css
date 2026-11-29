@@ -97,6 +97,15 @@
   animation-timing-function: var(--ease);
 }
 
+/* While the theme cross-fades, nothing changes colour on its own: the new picture is final at
+   once, or each text would fade through the background colour on top of the cross-fade and
+   vanish or show twice for a moment (plan A35). */
+:root[data-vt="theme"] *,
+:root[data-vt="theme"] *::before,
+:root[data-vt="theme"] *::after {
+  transition: none !important;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -223,11 +232,6 @@ input {
     box-shadow var(--t) var(--ease);
 }
 
-.theme input:checked + span {
-  color: var(--ink);
-  font-weight: 700;
-}
-
 .theme input:focus-visible + span {
   outline: 2px solid var(--red);
   outline-offset: 2px;
@@ -291,8 +295,10 @@ input {
   border-bottom: 2px solid var(--ink);
 }
 
+/* The line also thickens - red alone is hard to tell from the ink for red-blind eyes. */
 .money__box:focus-within {
   border-bottom-color: var(--red);
+  box-shadow: 0 1px 0 var(--red);
 }
 
 .money input {
@@ -466,18 +472,26 @@ input {
   accent-color: var(--red);
 }
 
+/* A box to tick with its label (plan A39): the box beside the first line of a long label, the
+   lines of one label close together, the labels clearly apart - so it is plain which box is whose. */
 .choice {
   display: flex;
-  align-items: center;
-  gap: 0.5rem;
+  align-items: flex-start;
+  gap: 0.6rem;
   min-height: 36px;
+  padding: 0.35rem 0;
+  line-height: 1.35;
 }
 
-.choice input {
-  accent-color: var(--red);
-  width: 1.1rem;
-  height: 1.1rem;
+.choice > input {
+  margin-top: calc((1.35em - 1.125rem) / 2);
 }
+
+/* A group of boxes under its own heading ("Benefity") stands apart from the boxes above it. */
+.assume__fields .field:has(> legend) {
+  margin-top: 1.25rem;
+}
+
 
 .field--inline {
   margin: 0.25rem 0 0.75rem;
@@ -498,6 +512,7 @@ input {
 
 .field__box:focus-within {
   border-bottom-color: var(--red);
+  box-shadow: 0 1px 0 var(--red);
 }
 
 .field__box input {
@@ -566,12 +581,6 @@ input {
   cursor: pointer;
 }
 
-.cost__on {
-  accent-color: var(--red);
-  width: 1.1rem;
-  height: 1.1rem;
-  flex: none;
-}
 
 .cost__name {
   flex: 1;
@@ -639,7 +648,56 @@ input {
 .answer__note {
   margin: 0.75rem 0 0;
   color: var(--ink-2);
-  max-width: 62ch;
+  max-width: 60ch;
+}
+
+/* The answer's details as the title block of a technical drawing (plan A31, B6 a): a thick outer
+   line, thin lines between the fields, a small name over each value. */
+.plate {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 40rem;
+  margin: 1.25rem 0 0;
+  border: 2px solid var(--ink);
+  overflow: hidden;
+}
+
+.plate__field {
+  /* The lines of the last column and row tuck under the outer line. */
+  margin: 0 -1px -1px 0;
+  padding: 0.5rem 0.75rem 0.6rem;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.plate__field--wide,
+.plate__field:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+.plate dt {
+  color: var(--ink-2);
+  font-size: 0.875rem;
+}
+
+.plate dd {
+  margin: 0.15rem 0 0;
+}
+
+.plate__value {
+  font-size: 1.25rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.plate__unit {
+  color: var(--ink-2);
+}
+
+@media (max-width: 600px) {
+  .plate {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* The slide rule */
@@ -705,12 +763,14 @@ input {
 }
 
 .rule__cursor > *,
-.rule__offer > * {
+.rule__offer > *,
+.rule__reading > * {
   transition: all var(--t) var(--ease);
 }
 
 .is-dragging .rule__cursor > *,
-.is-dragging .rule__offer > * {
+.is-dragging .rule__offer > *,
+.is-dragging .rule__reading > * {
   transition: none;
 }
 
@@ -1159,6 +1219,16 @@ input {
   overflow-x: auto;
 }
 
+/* Headings may break ("Umowa o / pracę") - on a phone the B2B column then fits on the screen. */
+.months thead th {
+  white-space: normal;
+}
+
+.months:focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 2px;
+}
+
 .months table {
   width: 100%;
   border-collapse: collapse;
@@ -1283,11 +1353,6 @@ input {
   transition: color var(--t) var(--ease);
 }
 
-.nav button[aria-selected="true"] {
-  color: var(--ink);
-  font-weight: 700;
-}
-
 .tabs button {
   transition: color var(--t) var(--ease);
   padding: 0.5rem 0 0.6rem;
@@ -1299,16 +1364,10 @@ input {
   cursor: pointer;
 }
 
-.tabs button[aria-selected="true"] {
+/* Under the pointer an option not chosen darkens, smoothly. */
+.tabs button:not([aria-selected="true"]):hover,
+.nav button:not([aria-selected="true"]):hover {
   color: var(--ink);
-  font-weight: 700;
-}
-
-/* Without view transitions (older browsers) the new panel at least fades in. */
-@supports not (view-transition-name: none) {
-  .panel {
-    animation: panel-in var(--t) var(--ease);
-  }
 }
 
 @keyframes panel-in {
@@ -1329,33 +1388,36 @@ input {
   min-width: 0;
 }
 
+/* A small circle (plan A38: the old one was too big beside the fields), but at least 24 px to
+   click and tap - the invisible ::after around it. */
 .hint__btn {
+  position: relative;
   display: inline-grid;
   place-items: center;
-  width: 1.5rem;
-  height: 1.5rem;
+  width: 1.125rem;
+  height: 1.125rem;
   padding: 0;
   border: 1.5px solid var(--line);
   border-radius: 50%;
   background: transparent;
   color: var(--ink);
   font: inherit;
-  font-size: 0.85rem;
+  font-size: 0.75rem;
   font-weight: 700;
   line-height: 1;
   cursor: pointer;
   vertical-align: middle;
 }
 
+.hint__btn::after {
+  content: "";
+  position: absolute;
+  inset: -0.2rem;
+}
+
 /* A bigger target for a finger, without a bigger circle. */
 @media (pointer: coarse) {
-  .hint__btn {
-    position: relative;
-  }
-
   .hint__btn::after {
-    content: "";
-    position: absolute;
     inset: -0.6rem;
   }
 }
@@ -1382,7 +1444,7 @@ legend .hint__btn {
   margin: 0.4rem 0 0;
   width: max-content;
   max-width: min(24rem, calc(100vw - 2rem));
-  padding: 0.6rem 0.75rem;
+  padding: 0.6rem 2.25rem 0.6rem 0.75rem;
   border: 1.5px solid var(--ink);
   background: var(--bg);
   color: var(--ink);
@@ -1431,6 +1493,49 @@ legend .hint__btn {
   text-underline-offset: 3px;
 }
 
+/* "X" in the corner of a hint (plan A38): closes it at once, also a pinned one. */
+.hint__close {
+  position: absolute;
+  top: 0.2rem;
+  right: 0.2rem;
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-2);
+  transition:
+    color var(--t) var(--ease),
+    background-color var(--t) var(--ease);
+}
+
+.hint__close svg {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+@media (hover: hover) {
+  .hint__close:hover {
+    color: var(--ink);
+    background-color: var(--slide);
+  }
+}
+
+@media (pointer: coarse) {
+  .hint__close {
+    width: 2.75rem;
+    height: 2.75rem;
+    top: 0;
+    right: 0;
+  }
+
+  .hint__tip {
+    padding-right: 2.75rem;
+  }
+}
+
 /* On a phone the explanation takes the whole width under the field. */
 @media (max-width: 600px) {
   .hint__tip {
@@ -1469,7 +1574,7 @@ legend .hint__btn {
 
 .know__lead {
   margin: 0.75rem 0 0;
-  max-width: 62ch;
+  max-width: 60ch;
   font-size: 1.125rem;
 }
 
@@ -1546,6 +1651,174 @@ legend .hint__btn {
   text-underline-offset: 3px;
 }
 
+/* Flash cards (plan A31, B6 a): the question, the answer in bold, both contracts side by side -
+   the umowa o pracę under a full line, B2B under a dashed one, as on the rest of the drawing. */
+.know__cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+  /* An opened card grows alone, its neighbour keeps its own height. */
+  align-items: start;
+  gap: 1.25rem;
+  margin-top: 1.25rem;
+  max-width: 64rem;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  padding: 0.75rem 1rem 0.65rem;
+  border: 1px solid var(--line);
+  border-top: 2px solid var(--ink);
+}
+
+.card__q {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 400;
+  color: var(--ink-2);
+}
+
+.card__a {
+  margin: 0.35rem 0 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.card__vs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 0.75rem 0 0;
+}
+
+.card__vs > div {
+  padding: 0.4rem 0.6rem 0 0;
+  border-top: 2px solid var(--ink);
+}
+
+.card__vs > .card__b2b {
+  padding-left: 0.6rem;
+  border-top-style: dashed;
+}
+
+.card__vs dt {
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.card__vs dd {
+  margin: 0.15rem 0 0;
+  font-size: 0.9375rem;
+}
+
+.card__more {
+  padding-top: 0.6rem;
+}
+
+.card__more summary {
+  width: fit-content;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.card__more summary:focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 2px;
+}
+
+.card__more p,
+.card__more ul {
+  margin: 0.5rem 0 0;
+  max-width: 60ch;
+}
+
+/* The payment dates on a month and a year ruler (plan A31, B6 a): a notch per day or month, a red
+   notch with its name over or under the ruler for each date. */
+.rulers {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0.75rem 0 0;
+}
+
+.ruler {
+  margin: 0;
+}
+
+.ruler__title {
+  color: var(--ink-2);
+  font-size: 0.875rem;
+}
+
+.ruler__body {
+  position: relative;
+  padding: 1.5rem 0;
+}
+
+.ruler__bar {
+  position: relative;
+  height: 0.6rem;
+  border: 1px solid var(--ink);
+  border-top: 0;
+  background-image: repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px 100%);
+  background-size: calc(100% / 31) 55%;
+  background-repeat: repeat-x;
+}
+
+.ruler--year .ruler__bar {
+  background-size: calc(100% / 12) 100%;
+}
+
+.ruler__bar span {
+  position: absolute;
+  top: calc(100% + 0.2rem);
+  color: var(--ink-2);
+  font-size: 0.8125rem;
+  line-height: 1;
+}
+
+.ruler__bar span:first-child {
+  left: 0;
+}
+
+.ruler__bar span:last-child {
+  right: 0;
+}
+
+.ruler__marks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ruler__mark {
+  position: absolute;
+  top: 0;
+  height: 2.1rem;
+  padding: 0 0 0 0.3rem;
+  border-left: 2px solid var(--red);
+  font-size: 0.875rem;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.ruler__mark--down {
+  top: 1.5rem;
+  display: flex;
+  align-items: flex-end;
+}
+
+.ruler__mark--left {
+  padding: 0 0.3rem 0 0;
+  border-left: 0;
+  border-right: 2px solid var(--red);
+  text-align: right;
+}
+
+.ruler__mark--down.ruler__mark--left {
+  justify-content: flex-end;
+}
+
 /* "Rok": the tape measure, one piece per month */
 .tape__legend {
   display: flex;
@@ -1566,6 +1839,14 @@ legend .hint__btn {
 .tape__legend svg {
   width: 1.5rem;
   height: 0.9rem;
+  overflow: visible;
+}
+
+/* The plain day is the colour of the paper - in the legend it needs the outline it has on the tape. */
+.tape__legend .tape__day {
+  stroke: var(--line);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
 }
 
 .tape__key {
@@ -1695,10 +1976,12 @@ legend .hint__btn {
 .due__base {
   stroke: var(--ink);
   stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
 }
 
 .due__tick {
   stroke: var(--line);
+  vector-effect: non-scaling-stroke;
 }
 
 .due__num {
@@ -1706,6 +1989,19 @@ legend .hint__btn {
   font-size: 13px;
   text-anchor: middle;
   fill: var(--ink);
+}
+
+/* The scale (620 wide) shrinks with a narrow screen - the numbers grow back to about 13 px. */
+@media (max-width: 680px) {
+  .due__num {
+    font-size: 18px;
+  }
+}
+
+@media (max-width: 480px) {
+  .due__num {
+    font-size: 24px;
+  }
 }
 
 .due__mark {
@@ -1922,11 +2218,6 @@ legend .hint__btn {
   transition: color var(--t) var(--ease), box-shadow var(--t) var(--ease);
 }
 
-.rules__switch input:checked + span {
-  color: var(--ink);
-  font-weight: 700;
-}
-
 .rules__switch input:focus-visible + span {
   outline: 2px solid var(--red);
   outline-offset: 2px;
@@ -1949,9 +2240,17 @@ legend .hint__btn {
   color: inherit;
 }
 
-/* "Co się zmieni i kiedy": a list like the change table in a drawing's title block. */
+/* "Co się zmieni i kiedy" (plan A31, B6 a; A37, B7 a): each date is a heading like a field of the
+   title block of a drawing - over the whole width, a thick line under it - and its cards "było →
+   będzie" stand in a grid under it, no thin axis down the side. How sure a change is: a word and
+   the line of its card - full, dashed, dotted - the same lines as the key above, never only a colour. */
 .changes {
-  margin-top: 1rem;
+  margin-top: 0.5rem;
+}
+
+.changes__head {
+  margin: 0.5rem 0 0.25rem;
+  font-size: 1.125rem;
 }
 
 .changes__title {
@@ -1959,33 +2258,127 @@ legend .hint__btn {
   font-size: 1.125rem;
 }
 
-.changes__list {
-  list-style: none;
-  margin: 0;
+.changes__key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.25rem;
+  margin: 0.75rem 0 0;
   padding: 0;
-  border-top: 1px solid var(--line);
+  list-style: none;
+  color: var(--ink-2);
+  font-size: 0.875rem;
 }
 
-.changes__item {
+.changes__key li::before {
+  content: "";
+  display: inline-block;
+  width: 1.75rem;
+  margin-right: 0.4rem;
+  vertical-align: middle;
+  border-top: 2px solid var(--ink);
+}
+
+.changes__key .changes__key--uchwalone::before {
+  border-top-style: dashed;
+}
+
+.changes__key .changes__key--niepewne::before {
+  border-top-style: dotted;
+}
+
+.changes__line {
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.changes__stop {
+  padding: 0 0 1.5rem;
+}
+
+.changes__stop:last-child {
+  padding-bottom: 0;
+}
+
+.changes__when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.75rem;
+  margin: 0;
+  padding: 0 0 0.3rem;
+  border-bottom: 2px solid var(--ink);
+  font-size: 1.0625rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.changes__count {
+  color: var(--ink-2);
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+/* Two columns where there is room, one on a phone. */
+.changes__cards {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  column-gap: 1rem;
-  padding: 0.6rem 0;
-  border-bottom: 1px solid var(--line);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  align-items: start;
+  gap: 0.75rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.changes__card {
+  padding: 0.6rem 0.85rem 0.55rem;
+  border: 2px solid var(--ink);
+}
+
+.changes__card--uchwalone {
+  border-style: dashed;
+}
+
+.changes__card--niepewne {
+  border-style: dotted;
+}
+
+.changes__top {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 0.75rem;
 }
 
 .changes__name {
   font-weight: 700;
 }
 
-.changes__what,
-.changes__meta,
-.changes__note {
-  grid-column: 1;
+.changes__pair {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  margin: 0.4rem 0 0;
+  font-size: 1.0625rem;
+  font-variant-numeric: tabular-nums;
 }
 
-.changes__meta,
-.changes__note {
+.changes__was {
+  color: var(--ink-2);
+  font-size: 0.875rem;
+}
+
+.changes__arrow {
+  color: var(--ink-2);
+}
+
+.changes__what {
+  margin: 0.4rem 0 0;
+  max-width: 60ch;
+}
+
+.changes__meta {
+  margin: 0.4rem 0 0;
   color: var(--ink-2);
   font-size: 0.9375rem;
 }
@@ -1995,10 +2388,20 @@ legend .hint__btn {
   text-underline-offset: 3px;
 }
 
+.changes__status {
+  font-weight: 700;
+}
+
+.changes__card .card__more {
+  padding-top: 0.35rem;
+}
+
+.changes__card .card__more p {
+  max-width: 60ch;
+}
+
 .changes__in {
-  grid-column: 2;
-  grid-row: 1;
-  align-self: start;
+  flex: none;
   padding: 0 0.4rem;
   border: 1px solid var(--line);
   color: var(--ink-2);
@@ -2027,6 +2430,27 @@ legend .hint__btn {
 
   .known .rules__switch span {
     margin: 0 0 -1px -1px;
+  }
+}
+
+/* A finger needs 48 px (Android): the switches, the parts of "Porównanie" and the ticked rows
+   grow on a touch screen. Padding, not min-height - the bold copy over the words takes the same padding. */
+@media (pointer: coarse) {
+  .rules__switch span,
+  .theme span {
+    padding-block: 0.75rem;
+  }
+
+  .tabs--parts {
+    row-gap: 0.25rem;
+  }
+
+  .tabs--parts button {
+    padding-block: 0.75rem;
+  }
+
+  .choice {
+    min-height: 48px;
   }
 }
 
@@ -2072,7 +2496,7 @@ legend .hint__btn {
   cursor: pointer;
 }
 
-.sources__button:hover:not(:disabled) {
+.sources__button:hover:not(:disabled, [aria-disabled="true"]) {
   box-shadow: inset 0 -3px 0 var(--ink);
 }
 
@@ -2081,7 +2505,8 @@ legend .hint__btn {
   outline-offset: 2px;
 }
 
-.sources__button:disabled {
+/* A button busy with its work keeps the focus: aria-disabled instead of disabled (looks the same). */
+.sources__button:is(:disabled, [aria-disabled="true"]) {
   cursor: progress;
   color: var(--ink-2);
   border-color: var(--line);
@@ -2156,13 +2581,6 @@ legend .hint__btn {
   font-style: italic;
 }
 
-/* The address as text: where the link does not open, it can be copied. */
-.sources__url {
-  display: block;
-  overflow-wrap: anywhere;
-  font-size: 0.8125rem;
-}
-
 .sources a {
   color: inherit;
   text-underline-offset: 3px;
@@ -2188,14 +2606,14 @@ legend .hint__btn {
   font-weight: 700;
   cursor: pointer;
 }
-.scenarios__button:hover:not(:disabled) {
+.scenarios__button:hover:not(:disabled, [aria-disabled="true"]) {
   box-shadow: inset 0 -3px 0 var(--ink);
 }
 .scenarios__button:focus-visible {
   outline: 2px solid var(--red);
   outline-offset: 2px;
 }
-.scenarios__button:disabled {
+.scenarios__button:is(:disabled, [aria-disabled="true"]) {
   cursor: progress;
   color: var(--ink-2);
   border-color: var(--line);
@@ -2225,8 +2643,9 @@ legend .hint__btn {
   outline: 2px solid var(--red);
   outline-offset: 2px;
 }
-.scenarios__row input::placeholder {
+::placeholder {
   color: var(--ink-2);
+  opacity: 1;
 }
 .scenarios__status:empty {
   display: none;
@@ -2272,35 +2691,77 @@ legend .hint__btn {
 /* ---- Movement: nothing appears, disappears or switches at once (assumption A9 "nic zerojedynkowo").
    Every duration is --t, so "Ogranicz animacje" (--t: 0ms) stops all of it. ---- */
 
-/* Switches (currency, theme, rules, tabs): the line under the chosen option slides to the new one
-   (ui/marks.ts puts the option's place into --mark-*). Inside a bordered option it stays within
-   the border, like the old inset line. */
-[data-mark] {
-  position: relative;
-  --mark-inset: 1px;
+/* Switches (currency, theme, rules, tabs) - plan A42, B8 a: the line under the chosen option
+   fades out under the old one and fades in under the new one; nothing slides aside. Inside a
+   bordered option it stays within the border. */
+[role="tab"],
+.rules__switch span,
+.theme span {
+  box-shadow: inset 0 -3px 0 transparent;
 }
 
-.tabs[data-mark] {
-  --mark-inset: 0px;
+[role="tab"][aria-selected="true"],
+.rules__switch input:checked + span,
+.theme input:checked + span {
+  box-shadow: inset 0 -3px 0 var(--ink);
 }
 
-[data-mark]::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: calc(var(--mark-w, 0px) - 2 * var(--mark-inset));
-  height: 3px;
-  background: var(--ink);
-  transform: translate(calc(var(--mark-x, 0px) + var(--mark-inset)), calc(var(--mark-y, 0px) - 3px - var(--mark-inset)));
-  pointer-events: none;
-}
-
-[data-mark][data-mark-ready]::after {
+.tabs button,
+.nav button {
   transition:
-    transform var(--t) var(--ease),
-    width var(--t) var(--ease),
-    background-color var(--t) var(--ease);
+    color var(--t) var(--ease),
+    box-shadow var(--t) var(--ease);
+}
+
+/* The chosen tab or option turns bold by a cross-fade, not at once (plan A33): the font has no
+   weights in between, so the bold copy of the words lies over them and fades in while the
+   regular words fade out. "/ ''" keeps the copy away from screen readers. */
+[data-text] {
+  position: relative;
+}
+
+[data-text]::before {
+  content: attr(data-text) / "";
+  position: absolute;
+  inset: 0;
+  padding: inherit;
+  color: var(--ink);
+  font-weight: 700;
+  text-align: inherit;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--t) var(--ease);
+}
+
+:is([aria-selected="true"], :checked + *)[data-text] {
+  color: transparent;
+}
+
+:is([aria-selected="true"], :checked + *)[data-text]::before {
+  opacity: 1;
+}
+
+/* Windows contrast themes drop box-shadows (the line under the chosen option) and would show the
+   transparent words over their bold copy: there the chosen one is plainly bold and underlined. */
+@media (forced-colors: active) {
+  [data-text]::before {
+    display: none;
+  }
+
+  :is([aria-selected="true"], :checked + *)[data-text],
+  [role="tab"][aria-selected="true"],
+  .rules__switch input:checked + span,
+  .theme input:checked + span {
+    color: CanvasText;
+    font-weight: 700;
+    text-decoration: underline 3px;
+    text-underline-offset: 0.3em;
+  }
+}
+
+/* One press for every button, tab and switch (plan A33): it sinks by a pixel. */
+:is(button:not(:disabled, [aria-disabled="true"]), a.top__btn, summary, .theme label, .rules__switch label):active {
+  translate: 0 1px;
 }
 
 /* Each option is as wide as its bold version, so choosing one does not push the others aside. */
@@ -2313,65 +2774,22 @@ legend .hint__btn {
   font-weight: 700;
 }
 
-/* Tabs: the old panel slides out and fades, the new one comes in from the side of its tab, and
-   the space between them grows or shrinks to the new height (ui/motion.ts smoothly(..., "tab-*")). */
-.screen {
-  view-transition-name: tab-panel;
+/* Tabs and parts (ui/fade.ts, plan A32): the old view fades out, then the new one fades in -
+   nothing slides or moves aside. "all" is a whole view (with the parts row of "Porównanie" and,
+   on a phone, the answer above the bar), "part" only the part of "Porównanie" under its tabs,
+   "set" the part of the window "Ustawienia". */
+:root {
+  --t-fade: calc(var(--t) * 0.8);
 }
 
-::view-transition-group(tab-panel),
-::view-transition-old(tab-panel),
-::view-transition-new(tab-panel) {
-  animation-duration: var(--t);
-  animation-timing-function: var(--ease);
+:is(.screen > *, .result__parts, .dock, .settings__panel) {
+  transition: opacity var(--t-fade) var(--ease);
 }
 
-:root[data-vt="tab-next"]::view-transition-old(tab-panel) {
-  animation-name: tab-out-left;
-  animation-fill-mode: both;
-}
-
-:root[data-vt="tab-next"]::view-transition-new(tab-panel) {
-  animation-name: tab-in-right;
-  animation-fill-mode: both;
-}
-
-:root[data-vt="tab-prev"]::view-transition-old(tab-panel) {
-  animation-name: tab-out-right;
-  animation-fill-mode: both;
-}
-
-:root[data-vt="tab-prev"]::view-transition-new(tab-panel) {
-  animation-name: tab-in-left;
-  animation-fill-mode: both;
-}
-
-@keyframes tab-out-left {
-  to {
-    opacity: 0;
-    transform: translateX(-2rem);
-  }
-}
-
-@keyframes tab-out-right {
-  to {
-    opacity: 0;
-    transform: translateX(2rem);
-  }
-}
-
-@keyframes tab-in-right {
-  from {
-    opacity: 0;
-    transform: translateX(2rem);
-  }
-}
-
-@keyframes tab-in-left {
-  from {
-    opacity: 0;
-    transform: translateX(-2rem);
-  }
+.page[data-fade="all"] :is(.screen > *, .result__parts, .dock),
+.page[data-fade="part"] #panel-compare,
+.settings__body[data-fade="set"] > .settings__panel {
+  opacity: 0;
 }
 
 /* Blocks shown only sometimes (ui/Reveal.tsx): they open from zero height while fading in and
@@ -2422,7 +2840,9 @@ legend .hint__btn {
 
 details::details-content {
   block-size: 0;
-  overflow: clip;
+  /* hidden, not clip: it keeps the margins of the text inside, so the last frames of folding do
+     not jump by a margin (plan A36). */
+  overflow: hidden;
   opacity: 0;
   transition:
     block-size var(--t) var(--ease),
@@ -2485,4 +2905,268 @@ details[open]::details-content {
     border: 1px solid var(--line);
     background: var(--bg);
   }
+}
+
+/*
+ * Pointer (plan A34, assumption A12 - "nic zerojedynkowo"): everything to click shows the hand and
+ * answers the mouse with a change that fades in, never a jump. One language for the whole app:
+ *  - a link or a text button: its underline turns red and a little thicker;
+ *  - a framed button, a switch option, a select, the "?": the paper under it greys (--slide);
+ *  - a box to tick: its frame darkens (light on dark).
+ * `npm run test:look` (pointerCheck) goes with the mouse over every element of each look.
+ */
+:where(
+    a[href],
+    button:not(:disabled, [aria-disabled="true"]),
+    summary,
+    select:not(:disabled),
+    [role="tab"],
+    label:has(input[type="checkbox"]:not(:disabled), input[type="radio"]:not(:disabled)),
+    input[type="checkbox"]:not(:disabled),
+    input[type="radio"]:not(:disabled)
+  ) {
+  cursor: pointer;
+}
+
+a[href]:not(.top__btn),
+.link,
+.ai__plain,
+.card__more summary,
+.profit__table summary,
+.set-how summary,
+.dims__name {
+  text-decoration-line: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 60%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  transition:
+    color var(--t) var(--ease),
+    text-decoration-color var(--t) var(--ease),
+    text-decoration-thickness var(--t) var(--ease);
+}
+
+/* The sentence of an assumption group: its underline comes in, not out of nowhere. */
+.assume__sentence {
+  text-decoration-line: underline;
+  text-decoration-color: transparent;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  transition:
+    text-decoration-color var(--t) var(--ease),
+    text-decoration-thickness var(--t) var(--ease);
+}
+
+@media (hover: hover) {
+  a[href]:not(.top__btn):hover,
+  .link:hover,
+  .ai__plain:hover,
+  .card__more summary:hover,
+  .profit__table summary:hover,
+  .set-how summary:hover,
+  .assume__sentence:hover,
+  .dims__text:not(.dims__text--whole):hover .dims__name {
+    text-decoration-color: var(--red);
+    text-decoration-thickness: 2px;
+  }
+}
+
+.scenarios__button,
+.sources__button,
+.hint__btn,
+.field select,
+.money__currency {
+  transition:
+    background-color var(--t) var(--ease),
+    border-color var(--t) var(--ease),
+    color var(--t) var(--ease),
+    box-shadow var(--t) var(--ease);
+}
+
+.rules__switch span,
+.theme span {
+  transition:
+    color var(--t) var(--ease),
+    background-color var(--t) var(--ease),
+    box-shadow var(--t) var(--ease);
+}
+
+@media (hover: hover) {
+  .scenarios__button:hover:not(:disabled, [aria-disabled="true"]),
+  .sources__button:hover:not(:disabled, [aria-disabled="true"]),
+  .hint__btn:hover,
+  .field select:hover,
+  .rules__switch label:hover input:not(:checked) + span,
+  .theme label:hover input:not(:checked) + span {
+    background-color: var(--slide);
+  }
+
+  .rules__switch label:hover input:not(:checked) + span,
+  .theme label:hover input:not(:checked) + span,
+  .money__currency:hover {
+    color: var(--ink);
+  }
+
+  .field select:hover {
+    border-color: var(--ink);
+  }
+}
+
+/*
+ * Fields to type in (plan A44) answer the mouse too: a field on a line - the paper under it greys
+ * (--slide), like under a framed button; a field in a frame - its frame darkens, like a select.
+ */
+.money__box,
+.field__box,
+.cost__name,
+.scenarios__row input,
+.scenarios__link,
+.field input[type="date"],
+.field input[type="range"],
+.set-key__row input,
+.set-field input,
+.ai__row input {
+  transition:
+    background-color var(--t) var(--ease),
+    border-color var(--t) var(--ease),
+    box-shadow var(--t) var(--ease);
+}
+
+.field input[type="date"] {
+  cursor: text;
+}
+
+/* The slider: the hand, and the paper under it greys like under a button. */
+.field input[type="range"] {
+  cursor: pointer;
+  border-radius: 2px;
+}
+
+@media (hover: hover) {
+  .money__box:not(.money__box--derived):hover,
+  .field__box:hover,
+  .cost__name:hover,
+  .scenarios__row input:hover,
+  .scenarios__link:hover,
+  .field input[type="range"]:hover {
+    background-color: var(--slide);
+  }
+
+  .field input[type="date"]:hover,
+  .set-key__row input:hover:not(:disabled),
+  .set-field input:hover:not(:disabled),
+  .ai__row input:hover:not(:disabled) {
+    border-color: var(--ink);
+  }
+}
+
+/* Boxes to tick and round options: drawn here, the same size everywhere (plan A39), so the frame
+   can fade on hover - the browser's own box changes at once. */
+input[type="checkbox"],
+input[type="radio"] {
+  appearance: none;
+  display: inline-grid;
+  place-content: center;
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0;
+  border: 1.5px solid var(--line);
+  border-radius: 2px;
+  background: var(--bg);
+  vertical-align: -0.2em;
+  transition:
+    border-color var(--t) var(--ease),
+    background-color var(--t) var(--ease);
+}
+
+input[type="radio"] {
+  border-radius: 50%;
+}
+
+/* The tick: a cut-out check mark; the dot of a round option. */
+input[type="checkbox"]::before,
+input[type="radio"]::before {
+  content: "";
+  width: 0.7rem;
+  height: 0.7rem;
+  background: var(--bg);
+  clip-path: polygon(12% 46%, 0 62%, 40% 100%, 100% 18%, 86% 4%, 39% 70%);
+  scale: 0;
+  transition: scale var(--t) var(--ease);
+}
+
+input[type="radio"]::before {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  clip-path: none;
+  background: var(--red);
+}
+
+input[type="checkbox"]:checked {
+  border-color: var(--red);
+  background: var(--red);
+}
+
+input[type="radio"]:checked {
+  border-color: var(--red);
+}
+
+input:is([type="checkbox"], [type="radio"]):checked::before {
+  scale: 1;
+}
+
+input:is([type="checkbox"], [type="radio"]):disabled {
+  opacity: 0.5;
+}
+
+@media (hover: hover) {
+  label:hover > input:is([type="checkbox"], [type="radio"]):not(:checked, :disabled),
+  input:is([type="checkbox"], [type="radio"]):hover:not(:checked, :disabled) {
+    border-color: var(--ink);
+  }
+
+  label:hover > input:is([type="checkbox"], [type="radio"]):checked:not(:disabled) {
+    border-color: var(--ink);
+  }
+}
+
+/* "Więcej" / "Zwiń" (ui/More.tsx, plan A36): both words in one place, the other one fades in. */
+summary.more {
+  list-style: none;
+}
+
+summary.more::-webkit-details-marker {
+  display: none;
+}
+
+.more__words {
+  display: inline-grid;
+  /* A grid does not pass its parent's underline on - it takes it over by hand. */
+  text-decoration: inherit;
+}
+
+.more__words > span {
+  grid-area: 1 / 1;
+  text-decoration: inherit;
+  transition:
+    opacity var(--t) var(--ease),
+    visibility var(--t) allow-discrete;
+}
+
+.more__close,
+details[open] > .more .more__open {
+  opacity: 0;
+  visibility: hidden;
+}
+
+details[open] > .more .more__close {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* The "?" of a box to tick stands beside the first line of its label, like the box itself. */
+.hinted:has(> .choice) > .hint {
+  display: flex;
+  margin-top: calc(0.35rem + (1.35rem - 1.125rem) / 2);
 }

@@ -75,3 +75,44 @@ describe("Back button", () => {
     expect(h.entries()).toBe(1);
   });
 });
+
+describe("Back button - one thing closes and the next opens at once (audit 29.11.2026)", () => {
+  it("never goes back past the app", async () => {
+    // Like Chrome: back() aims at the entry before the current one when called, and gets there
+    // later - an entry pushed in between is skipped.
+    vi.resetModules();
+    let at = 0;
+    let length = 1;
+    const listeners: (() => void)[] = [];
+    const pending: number[] = [];
+    vi.stubGlobal("history", {
+      pushState: () => {
+        at++;
+        length = at + 1;
+      },
+      back: () => pending.push(at - 1),
+    });
+    const win = { top: null as unknown };
+    win.top = win;
+    vi.stubGlobal("window", win);
+    vi.stubGlobal("addEventListener", (type: string, l: () => void) => type === "popstate" && listeners.push(l));
+    const flush = () => {
+      while (pending.length) {
+        at = pending.shift()!;
+        listeners.forEach((l) => l());
+      }
+    };
+    const { onBack } = await import("./back");
+    const leaveTab = onBack(() => {});
+    flush();
+    // "Pokaż pierwsze kroki" from "Rok": the tab closes, the notes open in the same moment.
+    leaveTab();
+    const closeNotes = onBack(() => {});
+    flush();
+    expect(at).toBe(1);
+    closeNotes();
+    flush();
+    expect(at).toBe(0);
+    expect(length).toBeGreaterThanOrEqual(1);
+  });
+});

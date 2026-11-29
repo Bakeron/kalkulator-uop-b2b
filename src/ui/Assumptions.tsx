@@ -3,7 +3,7 @@
  * of what is assumed; a tap opens its fields. A group with values other than the defaults says
  * "zmienione" (in words) and has "Przywróć domyślne".
  */
-import { useId, useState, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import type { CostItem, TaxForm, VatMode } from "../calc/b2b";
 import type { Bp, Money } from "../calc/money";
 import { dateShort, MONTHS, parseZl, plural, zlWhole } from "./format";
@@ -12,6 +12,7 @@ import Hint, { type HintText } from "./Hint";
 import { hints } from "./hints";
 import { BENEFITS, defaultScenario, type Scenario } from "./model";
 import Reveal from "./Reveal";
+import { MONEY_MAX } from "./saved";
 
 const FORM_NAMES: Record<TaxForm, string> = { skala: "skala", liniowy: "liniowy 19%", ryczalt: "ryczałt", ipbox: "IP Box 5%" };
 
@@ -93,7 +94,7 @@ export default function Assumptions({ scenario: s, best, year, rates, onChange }
             const change = (patch: Partial<typeof b>) => setUop({ benefits: s.uop.benefits.map((x, j) => (j === i ? { ...x, ...patch } : x)) });
             return (
               <div key={b.kind} className="assume__row">
-                <Check label={info.name} checked={b.on} onChange={(on) => change({ on })} />
+                <Check hint={h[b.kind]} label={info.name} checked={b.on} onChange={(on) => change({ on })} />
                 <Reveal show={b.on}>{() => (
                   <ZlField
                     label={`${info.name} - kwota ${info.month === null ? "miesięcznie" : "raz w roku"}`}
@@ -147,7 +148,14 @@ export default function Assumptions({ scenario: s, best, year, rates, onChange }
         <Hinted term="Data założenia firmy" hint={h.startDate}>
           <label className="field">
             <span>Data założenia firmy</span>
-            <input type="date" value={s.b2b.startDate || `${year}-01-01`} onChange={(e) => setB2b({ startDate: e.target.value })} />
+            <input
+              type="date"
+              value={s.b2b.startDate || `${year}-01-01`}
+              min="1990-01-01"
+              max="2099-12-31"
+              // A year of 5 digits (or a half-typed date) is not a date the calculation can use.
+              onChange={(e) => /^(19|20)\d{2}-\d{2}-\d{2}$/.test(e.target.value) && setB2b({ startDate: e.target.value })}
+            />
           </label>
         </Hinted>
         <Check hint={h.startRelief} label="Ulga na start - pierwsze 6 miesięcy bez składek społecznych" checked={s.b2b.startRelief} onChange={(startRelief) => setB2b({ startRelief })} />
@@ -204,23 +212,7 @@ export default function Assumptions({ scenario: s, best, year, rates, onChange }
             onRemove={() => set("costs", s.costs.filter((_, j) => j !== i))}
           />
         ))}
-        <label className="field">
-          <span>Dodaj koszt</span>
-          <select
-            value=""
-            onChange={(e) => {
-              const preset = COST_PRESETS[Number(e.target.value)];
-              if (preset) set("costs", [...s.costs, { ...preset }]);
-            }}
-          >
-            <option value="">wybierz...</option>
-            {COST_PRESETS.map((p, i) => (
-              <option key={p.name} value={i}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <AddCost full={s.costs.length >= 30} onAdd={(preset) => set("costs", [...s.costs, { ...preset }])} />
         <Reveal show={s.form === "ryczalt" || (s.form === null && best === "ryczalt")}>{() => (
           <p className="assume__note">Na ryczałcie koszty nie zmniejszają podatku - płacisz je, ale podatek liczy się od całego przychodu.</p>
         )}</Reveal>
@@ -251,7 +243,13 @@ export default function Assumptions({ scenario: s, best, year, rates, onChange }
           </legend>
           {([26, 20] as const).map((v) => (
             <label key={v} className="choice">
-              <input type="radio" name="vacation" checked={s.vacationDays === v} onChange={() => set("vacationDays", v)} />
+              <input
+                type="radio"
+                name="vacation"
+                checked={s.vacationDays === v}
+                // Paid days off on B2B stand for the same leave - never more than it.
+                onChange={() => onChange({ ...s, vacationDays: v, b2b: { ...s.b2b, paidDaysOff: Math.min(s.b2b.paidDaysOff, v) } })}
+              />
               {v} dni {v === 26 ? "(staż co najmniej 10 lat)" : "(staż poniżej 10 lat)"}
             </label>
           ))}
@@ -294,7 +292,9 @@ export default function Assumptions({ scenario: s, best, year, rates, onChange }
       <Group sentence={extraSentence(s)} changed={!same(s.extra, d.extra)} onReset={() => set("extra", d.extra)}>
         <p className="assume__note">Te umowy masz niezależnie od wybranej oferty, więc liczę je przy obu - podatek ze wszystkich razem.</p>
         <Check hint={h.job} label="Druga umowa o pracę (u innego pracodawcy)" checked={s.extra.job !== null} onChange={(on) => setExtra({ job: on ? 400_000 : null })} />
-        {s.extra.job !== null && <ZlField label="Druga umowa o pracę - brutto miesięcznie" value={s.extra.job} onChange={(job) => setExtra({ job })} />}
+        <Reveal show={s.extra.job !== null}>{() => (
+          <ZlField label="Druga umowa o pracę - brutto miesięcznie" value={s.extra.job!} onChange={(job) => setExtra({ job })} />
+        )}</Reveal>
         <Check
           hint={h.zlecenie}
           label="Umowa zlecenie"
@@ -374,7 +374,7 @@ function costsSentence(s: Scenario): string {
 
 function daysSentence(s: Scenario): string {
   const paid = s.b2b.paidDaysOff;
-  const b2b = paid > 0 ? `na B2B ${paid} ${plural(paid, "dzień", "dni", "dni")} wolne płatne, reszta bez faktury` : "na B2B dni wolne są bez faktury";
+  const b2b = paid > 0 ? `na B2B ${paid} ${plural(paid, "dzień wolny płatny", "dni wolne płatne", "dni wolnych płatnych")}, reszta bez faktury` : "na B2B dni wolne są bez faktury";
   const sick = `${s.sickDays} ${plural(s.sickDays, "dzień", "dni", "dni")} choroby${s.sickKind === "ciaza-wypadek" ? " (100%)" : ""}`;
   return `Urlop i choroba: ${s.vacationDays} dni urlopu i ${sick} w roku${s.over50 ? ", ponad 50 lat" : ""}; ${b2b}.`;
 }
@@ -405,9 +405,10 @@ export function assumptionSentences(s: Scenario, best: TaxForm, year: number): s
 function Group({ sentence, changed = false, onReset, children }: { sentence: string; changed?: boolean; onReset?: () => void; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const id = useId();
+  const head = useRef<HTMLButtonElement>(null);
   return (
     <div className={`assume__group${open ? " is-open" : ""}`}>
-      <button type="button" className="assume__sentence" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
+      <button ref={head} type="button" className="assume__sentence" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
         {sentence}
         {changed && <span className="assume__changed"> (zmienione)</span>}
       </button>
@@ -415,7 +416,15 @@ function Group({ sentence, changed = false, onReset, children }: { sentence: str
         <div>
           {children}
           <Reveal show={changed && !!onReset}>{() => (
-            <button type="button" className="link" onClick={onReset}>
+            <button
+              type="button"
+              className="link"
+              onClick={() => {
+                // The button goes away with the change - the focus goes back to the group's sentence.
+                onReset?.();
+                head.current?.focus();
+              }}
+            >
               Przywróć domyślne
             </button>
           )}</Reveal>
@@ -456,6 +465,9 @@ function NumField(props: { label: string; value: number; min: number; max: numbe
 }
 
 function NumInput({ label, value, min, max, unit, onChange }: { label: string; value: number; min: number; max: number; unit: string; onChange: (v: number) => void }) {
+  // An emptied field stays empty while typing (else the old number came straight back) - the value
+  // changes once a number is typed, and leaving the field shows the value in use.
+  const [text, setText] = useState<string | null>(null);
   return (
     <label className="field field--inline">
       <span>{label}</span>
@@ -465,11 +477,13 @@ function NumInput({ label, value, min, max, unit, onChange }: { label: string; v
           inputMode="numeric"
           min={min}
           max={max}
-          value={value}
+          value={text ?? value}
           onChange={(e) => {
+            setText(e.target.value);
             const v = Math.round(Number(e.target.value));
             if (e.target.value !== "" && Number.isFinite(v)) onChange(Math.min(max, Math.max(min, v)));
           }}
+          onBlur={() => setText(null)}
         />
         {unit && <span className="field__unit">{unit}</span>}
       </span>
@@ -480,26 +494,34 @@ function NumInput({ label, value, min, max, unit, onChange }: { label: string; v
 /** An amount in złoty typed with a Polish format; a wrong text stays in the field with a hint. */
 export function ZlField({ label, value, onChange }: { label: string; value: Money; onChange: (v: Money) => void }) {
   const [text, setText] = useState<string | null>(null);
-  const shown = text ?? zlWhole(value).replace(/ zł$/, "");
-  const invalid = text !== null && parseZl(text) === null;
+  const shown = text ?? zlWhole(value).replace(/\s*zł$/, "");
+  const typed = text === null ? null : parseZl(text);
+  const tooBig = typed !== null && typed > MONEY_MAX;
+  const invalid = text !== null && (typed === null || tooBig);
+  // The field's name is its label alone; the error describes it.
+  const id = useId();
   return (
     <label className="field field--inline">
-      <span>{label}</span>
+      <span id={`${id}-label`}>{label}</span>
       <span className="field__box">
         <input
           inputMode="decimal"
           value={shown}
           aria-invalid={invalid}
+          aria-labelledby={`${id}-label`}
+          aria-describedby={invalid ? `${id}-err` : undefined}
           onChange={(e) => {
             setText(e.target.value);
             const v = parseZl(e.target.value);
-            if (v !== null) onChange(v);
+            if (v !== null && v <= MONEY_MAX) onChange(v);
           }}
           onBlur={() => setText(null)}
         />
         <span className="field__unit">zł</span>
       </span>
-      {invalid && <span className="money__error">Wpisz kwotę cyframi, np. 250.</span>}
+      <Reveal inline show={invalid}>
+        <span className="money__error" id={`${id}-err`}>{tooBig ? `Najwyżej ${zlWhole(MONEY_MAX)}.` : "Wpisz kwotę cyframi, np. 250."}</span>
+      </Reveal>
     </label>
   );
 }
@@ -513,8 +535,18 @@ function CostRow({ cost: c, onChange, onRemove }: { cost: CostItem; onChange: (c
         <label className="cost__tick">
           <input type="checkbox" className="cost__on" aria-label={`Wliczaj: ${c.name}`} checked={c.enabled} onChange={(e) => set({ enabled: e.target.checked })} />
         </label>
-        <input className="cost__name" aria-label="Nazwa kosztu" value={c.name} onChange={(e) => set({ name: e.target.value })} />
-        <button type="button" className="link" onClick={onRemove} aria-label={`Usuń: ${c.name}`}>
+        <input className="cost__name" aria-label="Nazwa kosztu" maxLength={60} value={c.name} onChange={(e) => set({ name: e.target.value })} />
+        <button
+          type="button"
+          className="link"
+          onClick={(e) => {
+            // The row goes away - the focus goes to "Dodaj koszt" instead of the top of the page.
+            const add = e.currentTarget.closest(".assume__fields")?.querySelector<HTMLSelectElement>(".cost__add");
+            onRemove();
+            add?.focus();
+          }}
+          aria-label={`Usuń: ${c.name}`}
+        >
           Usuń
         </button>
       </div>
@@ -553,5 +585,54 @@ function CostRow({ cost: c, onChange, onRemove }: { cost: CostItem; onChange: (c
         </div>
       )}</Reveal>
     </fieldset>
+  );
+}
+
+/**
+ * "Dodaj koszt": a pick with the mouse adds at once; the arrow keys only move the choice (Chrome on
+ * Windows fires a change on every arrow - each one added a cost, audit 29.11.2026), Enter adds it.
+ */
+function AddCost({ full, onAdd }: { full: boolean; onAdd: (c: CostItem) => void }) {
+  const [pick, setPick] = useState("");
+  const keyed = useRef(false);
+  const add = (v: string) => {
+    const preset = COST_PRESETS[Number(v)];
+    setPick("");
+    if (v !== "" && preset) onAdd(preset);
+  };
+  return (
+    <label className="field">
+      <span>Dodaj koszt</span>
+      <select
+        className="cost__add"
+        value={pick}
+        // As many as a link and the kept data hold (ui/saved.ts).
+        disabled={full}
+        aria-description="Strzałki wybierają, Enter dodaje."
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && pick !== "") {
+            e.preventDefault();
+            add(pick);
+          } else if (e.key !== "Tab") keyed.current = true;
+        }}
+        onChange={(e) => {
+          if (keyed.current) {
+            keyed.current = false;
+            setPick(e.target.value);
+          } else add(e.target.value);
+        }}
+        onBlur={() => {
+          keyed.current = false;
+          setPick("");
+        }}
+      >
+        <option value="">wybierz...</option>
+        {COST_PRESETS.map((p, i) => (
+          <option key={p.name} value={i}>
+            {p.name}
+          </option>
+        ))}
+      </select>
+    </label>
   );
 }

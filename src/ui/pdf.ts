@@ -75,6 +75,8 @@ export interface ReportInput {
   money: ResultMoney;
   rateNote: string | null;
   link: string;
+  /** How much of the pay a sick day brings on the employment contract (80 / 100), `null` without sick days. */
+  sickPercent?: number | null;
 }
 
 /** What the PDF says - all text, so it can be checked without drawing. */
@@ -103,7 +105,7 @@ export function reportOf(i: ReportInput): PdfReport {
       widths: [0.7, 0.3],
     },
     breakdowns: [
-      { title: "Umowa o pracę", table: breakdownTable(uopB, "Brutto średnio (za chorobę 80%)", null, m), note: null },
+      { title: "Umowa o pracę", table: breakdownTable(uopB, `Brutto średnio${i.sickPercent ? ` (za chorobę ${i.sickPercent}%)` : ""}`, null, m), note: null },
       {
         title: i.b2bTitle,
         table: breakdownTable(b2bB, "Faktury średnio (bez urlopu i choroby)", i.form, m),

@@ -43,6 +43,12 @@ function nativeOffWhenEmpty(): void {
 /** Entries taken off by `history.back()` after a close from the page itself - not a Back press. */
 let skip = 0;
 let listening = false;
+/**
+ * Things opened while such a `history.back()` is still on its way (one closes, the next opens at
+ * once): their entry is added only after it - pushed before, it would be the one taken off, and
+ * the next close would go back past the app (audit 29.11.2026: Esc left the page).
+ */
+const waiting = new Set<object>();
 
 function listen(): void {
   if (listening) return;
@@ -50,6 +56,10 @@ function listen(): void {
   addEventListener("popstate", () => {
     if (skip > 0) {
       skip--;
+      if (skip === 0) {
+        for (const _ of waiting) history.pushState({ back: stack.length }, "");
+        waiting.clear();
+      }
       return;
     }
     stack.pop()?.();
@@ -72,11 +82,14 @@ export function onBack(step: Step): () => void {
     };
   }
   listen();
-  history.pushState({ back: stack.length }, "");
+  const entry = {};
+  if (skip > 0) waiting.add(entry);
+  else history.pushState({ back: stack.length }, "");
   return () => {
     const i = stack.lastIndexOf(step);
     if (i < 0) return; // already undone by Back
     stack.splice(i, 1);
+    if (waiting.delete(entry)) return; // its entry was never added
     skip++;
     history.back();
   };

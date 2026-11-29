@@ -11,7 +11,7 @@ describe("first steps", () => {
     for (const s of STEPS) {
       expect(s.target && s.title && s.text).toBeTruthy();
       // Plain hyphen only (shared text rule).
-      expect(s.title + s.text).not.toMatch(/[–—]/);
+      expect(s.title + s.text + (s.phone ?? "")).not.toMatch(/[–—]/);
     }
   });
 

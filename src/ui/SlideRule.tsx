@@ -143,46 +143,62 @@ export default function SlideRule({ model, uopGross, b2bRate, b2bNeeded, onUop, 
   };
 
   const onKey = (handle: Handle) => (e: KeyboardEvent<SVGGElement>) => {
+    // Home / End: the ends of the scale (the WAI-ARIA slider pattern).
+    if (e.key === "Home" || e.key === "End") {
+      e.preventDefault();
+      const end = e.key === "End";
+      if (handle === "uop") onUop(end ? model.max : model.min);
+      else onB2b(end ? model.b2b[model.b2b.length - 1]!.amount : 0);
+      return;
+    }
     const steps: Record<string, number> = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 10, PageDown: -10 };
     const step = steps[e.key];
     if (step === undefined) return;
     e.preventDefault();
-    if (handle === "uop") onUop(snap(Math.min(model.max, Math.max(model.min, uopGross + step * SNAP))));
+    // An amount typed below the scale (e.g. 3 000 zł) only moves down from there - never jumps up to its start.
+    if (handle === "uop") onUop(snap(Math.min(model.max, Math.max(uopGross < model.min ? 0 : model.min, uopGross + step * SNAP))));
     else onB2b(snap(Math.max(0, b2bRate + step * SNAP)));
   };
 
-  // Ticks of the UoP scale: 500 zł, longer every 1 000 zł, labelled every 5 000 zł.
-  const perTick = span / ((model.max - model.min) / 50_000);
+  // Ticks of the UoP scale: 500 zł, longer every 1 000 zł, labelled every 5 000 zł - ten times
+  // sparser for each step a huge amount needs (else hundreds of thousands of ticks hang the page).
+  let unit = 50_000;
+  // (Not before the rule has a width - with no room every step is too dense and this would never end.)
+  while (span > 0 && unit < model.max && span / ((model.max - model.min) / unit) < 2) unit *= 10;
+  const perTick = span / ((model.max - model.min) / unit);
   // Numbers every 5 000 zł, or every 10 000 / 20 000 zł when they would not fit (64 px each).
   const per5000 = perTick * 10;
-  const labelEvery = per5000 >= 64 ? 500_000 : per5000 * 2 >= 64 ? 1_000_000 : 2_000_000;
+  const labelEvery = per5000 >= 64 ? unit * 10 : per5000 * 2 >= 64 ? unit * 20 : unit * 40;
   const uopTicks: { at: number; size: 1 | 2 | 3; label?: string }[] = [];
-  for (let g = Math.ceil(model.min / 50_000) * 50_000; g <= model.max; g += 50_000) {
-    const size = g % 500_000 === 0 ? 3 : g % 100_000 === 0 ? 2 : 1;
+  for (let g = Math.ceil(model.min / unit) * unit; g <= model.max; g += unit) {
+    const size = g % (unit * 10) === 0 ? 3 : g % (unit * 2) === 0 ? 2 : 1;
     if (size === 1 && perTick < 4) continue;
     uopTicks.push({ at: x(g), size, label: size === 3 && g % labelEvery === 0 ? numberWhole(g) : undefined });
   }
   // Ticks of the B2B scale at round B2B amounts, placed where their net meets the UoP scale.
   const b2bTicks: typeof uopTicks = [];
   const lastRate = model.b2b[model.b2b.length - 1]!.amount;
-  for (let r = 50_000; r <= lastRate; r += 50_000) {
+  for (let r = unit; r <= lastRate; r += unit) {
     const g = uopForRate(model, r);
     if (g === null || g < model.min || g > model.max) continue;
-    const size = r % 500_000 === 0 ? 3 : r % 100_000 === 0 ? 2 : 1;
+    const size = r % (unit * 10) === 0 ? 3 : r % (unit * 2) === 0 ? 2 : 1;
     if (size === 1 && perTick < 4) continue;
     b2bTicks.push({ at: x(g), size, label: size === 3 && r % labelEvery === 0 ? numberWhole(r) : undefined });
   }
 
   const len = (size: number) => (size === 3 ? 16 : size === 2 ? 10 : 5);
-  const anchor = (px: number, toward: number) => (px > width - 150 ? "end" : px < 150 ? "start" : px < toward ? "end" : "start");
+  // `room` - about how wide the label is (a long amount needs more room at the edge).
+  const anchor = (px: number, toward: number, room = 150) => (px > width - room ? "end" : px < room ? "start" : px < toward ? "end" : "start");
   const gap = needed === null ? null : shownB2b - needed;
   const gapText =
     gap === null
       ? "nawet bardzo wysoka stawka nie wystarczy"
-      : gap >= 0
+      : zlWhole(Math.abs(gap)) === zlWhole(0)
+        ? "dokładnie tyle, ile trzeba"
+        : gap >= 0
         ? `o ${zlWhole(gap)} więcej, niż trzeba`
         : `o ${zlWhole(-gap)} za mało`;
-  const cursorAnchor = anchor(cursorX, offerX);
+  const cursorAnchor = anchor(cursorX, offerX, Math.max(150, `UoP ${zlWhole(shownUop)} brutto`.length * 9.5 + 16));
   const textX = (px: number, a: string) => px + (a === "end" ? -8 : a === "start" ? 8 : 0);
   // The reading under the hairline must not run into the B2B offer (narrow screens): then the
   // offer's marker, the gap and its labels move one row down and the reading breaks the offer's
@@ -210,6 +226,7 @@ export default function SlideRule({ model, uopGross, b2bRate, b2bNeeded, onUop, 
           stopGlide();
           setDrag(null);
         }}
+        role="group"
         aria-label="Suwak porównania: górna podziałka to umowa o pracę brutto, dolna to B2B netto na fakturze; kwoty naprzeciw siebie dają tyle samo na rękę."
       >
         <rect className="rule__slide" x={0} y={TOP} width={width} height={BOTTOM - TOP} />
@@ -219,7 +236,7 @@ export default function SlideRule({ model, uopGross, b2bRate, b2bNeeded, onUop, 
           <g key={`u${t.at}`}>
             <line className="rule__tick" x1={t.at} x2={t.at} y1={TOP} y2={TOP - len(t.size)} />
             {t.label && (
-              <text className="rule__num" x={t.at} y={TOP - 22} textAnchor="middle">
+              <text className="rule__num" x={t.at} y={TOP - 22} textAnchor="middle" aria-hidden="true">
                 {t.label}
               </text>
             )}
@@ -229,13 +246,35 @@ export default function SlideRule({ model, uopGross, b2bRate, b2bNeeded, onUop, 
           <g key={`b${t.at}`}>
             <line className="rule__tick" x1={t.at} x2={t.at} y1={BOTTOM} y2={BOTTOM + len(t.size)} />
             {t.label && (
-              <text className="rule__num" x={t.at} y={BOTTOM + 34} textAnchor="middle">
+              <text className="rule__num" x={t.at} y={BOTTOM + 34} textAnchor="middle" aria-hidden="true">
                 {t.label}
               </text>
             )}
           </g>
         ))}
 
+        {/* The red hairline: the UoP offer and the B2B rate worth the same. First in the code, so Tab
+            reaches it first like the first amount; its reading is drawn last, over the B2B offer's line. */}
+        <g
+          className="rule__cursor"
+          role="slider"
+          tabIndex={0}
+          aria-label="Umowa o pracę, brutto miesięcznie"
+          aria-valuenow={Math.round(uopGross / 100)}
+          aria-valuemin={Math.round(model.min / 100)}
+          aria-valuemax={Math.round(model.max / 100)}
+          aria-valuetext={`${zlWhole(uopGross)} brutto, tyle co B2B ${needed === null ? "poza skalą" : `${zlWhole(needed)} netto`}`}
+          onKeyDown={onKey("uop")}
+          onFocus={() => setFocus("uop")}
+          onBlur={() => setFocus(null)}
+        >
+          <line className="rule__hair" x1={cursorX} x2={cursorX} y1={20} y2={BOTTOM + 56 + dy} />
+          <rect className="rule__grip" x={cursorX - 14} y={TOP - 8} width={28} height={BOTTOM - TOP + 16} rx={3} />
+          {focus === "uop" && <rect className="rule__focus" x={cursorX - 18} y={TOP - 12} width={36} height={BOTTOM - TOP + 24} rx={4} />}
+          <text className="rule__value" x={textX(cursorX, cursorAnchor)} y={14} textAnchor={cursorAnchor}>
+            UoP {zlWhole(shownUop)} brutto
+          </text>
+        </g>
         {/* The B2B offer: triangle under the bottom scale and the gap to the break-even. */}
         <g
           className="rule__offer"
@@ -244,7 +283,8 @@ export default function SlideRule({ model, uopGross, b2bRate, b2bNeeded, onUop, 
           aria-label="Oferta B2B, netto na fakturze miesięcznie"
           aria-valuenow={Math.round(b2bRate / 100)}
           aria-valuemin={0}
-          aria-valuetext={zlWhole(b2bRate)}
+          aria-valuemax={Math.round(Math.max(b2bRate, lastRate) / 100)}
+          aria-valuetext={`${zlWhole(b2bRate)} - ${gapText}`}
           onKeyDown={onKey("b2b")}
           onFocus={() => setFocus("b2b")}
           onBlur={() => setFocus(null)}
@@ -263,30 +303,12 @@ export default function SlideRule({ model, uopGross, b2bRate, b2bNeeded, onUop, 
             <path d={arrow(offerX, BOTTOM + 78 + dy, offerX > cursorX ? 1 : -1)} />
           </g>
         )}
-        <text className="rule__gap-text" x={(cursorX + offerX) / 2} y={BOTTOM + 136 + dy} textAnchor="middle">
+        <text className="rule__gap-text" x={(cursorX + offerX) / 2} y={BOTTOM + 136 + dy} textAnchor="middle" aria-hidden="true">
           {gapText}
         </text>
 
-        {/* The red hairline: the UoP offer and the B2B rate worth the same. */}
-        <g
-          className="rule__cursor"
-          role="slider"
-          tabIndex={0}
-          aria-label="Umowa o pracę, brutto miesięcznie"
-          aria-valuenow={Math.round(uopGross / 100)}
-          aria-valuemin={Math.round(model.min / 100)}
-          aria-valuemax={Math.round(model.max / 100)}
-          aria-valuetext={zlWhole(uopGross)}
-          onKeyDown={onKey("uop")}
-          onFocus={() => setFocus("uop")}
-          onBlur={() => setFocus(null)}
-        >
-          <line className="rule__hair" x1={cursorX} x2={cursorX} y1={20} y2={BOTTOM + 56 + dy} />
-          <rect className="rule__grip" x={cursorX - 14} y={TOP - 8} width={28} height={BOTTOM - TOP + 16} rx={3} />
-          {focus === "uop" && <rect className="rule__focus" x={cursorX - 18} y={TOP - 12} width={36} height={BOTTOM - TOP + 24} rx={4} />}
-          <text className="rule__value" x={textX(cursorX, cursorAnchor)} y={14} textAnchor={cursorAnchor}>
-            UoP {zlWhole(shownUop)} brutto
-          </text>
+        {/* The reading under the hairline (its slider says the same aloud). */}
+        <g className="rule__reading" aria-hidden="true">
           {clash && <rect className="rule__knockout" x={readingX0 - 4} y={BOTTOM + 56} width={readingW + 8} height={20} />}
           <text className="rule__value" x={textX(cursorX, cursorAnchor)} y={BOTTOM + 70} textAnchor={cursorAnchor}>
             {reading}

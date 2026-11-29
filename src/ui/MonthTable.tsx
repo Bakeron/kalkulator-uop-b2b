@@ -21,7 +21,7 @@ export default function MonthTable({ uop, b2b }: { uop: CombinedYear; b2b: Combi
   const uopReturn = uop.netYear - uopMonths;
   const b2bReturn = b2b.netYear - b2bMonths;
   return (
-    <div className="months">
+    <div className="months" role="region" aria-label="Miesiąc po miesiącu - tabela" tabIndex={0}>
       <table>
         <caption className="sr-only">Na rękę w każdym miesiącu roku - umowa o pracę i B2B</caption>
         <thead>

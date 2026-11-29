@@ -112,7 +112,12 @@ export default function ProfitChart({ data, b2bRate, b2bNeeded, formChosen }: Pr
   };
 
   // The table does not depend on the width: every 1 000 zł, or a rounder step for at most 25 rows.
-  const rowStep = [100_000, 200_000, 500_000, 1_000_000, 2_000_000].find((s) => (to - from) / s <= 25) ?? 5_000_000;
+  // Huge amounts have sparser samples (ui/model.ts): then every n-th sample.
+  const sample = points.length > 1 ? points[1]!.rate - points[0]!.rate : 100_000;
+  const rowStep =
+    sample > 100_000
+      ? sample * Math.max(1, Math.ceil(points.length / 25))
+      : ([100_000, 200_000, 500_000, 1_000_000, 2_000_000].find((s) => (to - from) / s <= 25) ?? 5_000_000);
   const rows = points.filter((p) => p.rate % rowStep === 0);
 
   return (

@@ -20,18 +20,15 @@ export interface Step {
   target: string;
   title: string;
   text: string;
+  /** The text on a phone, where the part looks or works differently (tabs at the bottom, icons only). */
+  phone?: string;
 }
 
 export const STEPS: readonly Step[] = [
   {
     target: ".amounts > .hinted",
     title: "Wpisz dwie oferty",
-    text: "Kwotę brutto z umowy o pracę i stawkę B2B z faktury, bez VAT. Wynik liczy się od razu, bez żadnego przycisku.",
-  },
-  {
-    target: "#answer",
-    title: "Odpowiedź jest na górze",
-    text: "Jedno zdanie mówi, która oferta daje więcej na rękę i ile trzeba wziąć na B2B, żeby wyjść tak samo.",
+    text: "Kwotę brutto z umowy o pracę i stawkę B2B z faktury, bez VAT. Duże zdanie z wynikiem od razu mówi, która oferta daje więcej na rękę.",
   },
   {
     target: ".rule",
@@ -43,11 +40,18 @@ export const STEPS: readonly Step[] = [
     target: ".assume, .nav #tab-assume",
     title: "Założenia zdaniami",
     text: "Urlop, choroba, podatek, ZUS i koszty firmy mają rozsądne wartości domyślne. Stuknij zdanie, żeby je zmienić. Znak „?” wyjaśnia pojęcie.",
+    phone: "Urlop, choroba, podatek, ZUS i koszty firmy mają rozsądne wartości domyślne. Zmienia się je w zakładce „Założenia” na dolnym pasku. Znak „?” wyjaśnia pojęcie.",
   },
   {
     target: ".tabs:not(.tabs--parts), .nav",
-    title: "Rok, przewodnik i źródła",
-    text: "„Rok” pokazuje 12 miesięcy na miarce, „Co warto wiedzieć” tłumaczy obie umowy, a „Źródła” podają przepis przy każdej liczbie.",
+    title: "Porównanie, rok, przewodnik i źródła",
+    text: "„Porównanie” ma cztery części, od wyniku po miesiące. „Rok” pokazuje 12 miesięcy na miarce, „Co warto wiedzieć” tłumaczy obie umowy, a „Źródła” podają przepisy i oś czasu zmian.",
+  },
+  {
+    target: ".top__actions",
+    title: "Zapis, AI, instrukcja i ustawienia",
+    text: "Porównanie zapisuje się jako PDF albo link. AI sprawdza, czy przepisy są aktualne, a „Instrukcja” pokazuje wszystko na zrzutach. W „Ustawieniach” są motyw, waluta, animacje i „Odśwież”.",
+    phone: "Ikony u góry to po kolei: zapis jako PDF albo link, sprawdzanie przepisów z AI, instrukcja ze zrzutami i ustawienia (motyw, waluta, animacje, „Odśwież”).",
   },
 ];
 
@@ -55,6 +59,8 @@ const SEEN_KEY = "firstSteps";
 const SHOW_EVENT = "first-steps";
 /** "Pokaż pierwsze kroki" from anywhere else (Settings → O aplikacji). */
 export const showFirstSteps = () => dispatchEvent(new Event(SHOW_EVENT));
+/** Asks the app for "Porównanie" - "Wynik", where every part the notes point at is shown. */
+export const HOME_EVENT = "first-steps-home";
 /** The full guide: next to the demo it is a file of the same site, the desktop app opens it online. */
 export const GUIDE_URL = IS_DEMO ? "instrukcja/" : "https://szymonbakonis.pl/kalkulator-uop-b2b/instrukcja/";
 
@@ -117,6 +123,10 @@ export default function FirstSteps({ linksIn }: { linksIn: Element | null }) {
   const note = useRef<HTMLDivElement>(null);
   const [steps, setSteps] = useState<Step[] | null>(null);
   const [at, setAt] = useState(0);
+  // The phone layout (tabs on a bar at the bottom) has its own texts for some notes.
+  const [onPhone, setOnPhone] = useState(false);
+  const onPhoneRef = useRef(false);
+  onPhoneRef.current = onPhone;
   const [frame, setFrame] = useState<Box | null>(null);
   const [spot, setSpot] = useState<{ top: number; left: number; side: string } | null>(null);
   // The Back button of a phone closes the notes (ui/back.ts).
@@ -134,12 +144,29 @@ export default function FirstSteps({ linksIn }: { linksIn: Element | null }) {
     return () => cancelAnimationFrame(frameId);
   }, [spot !== null]);
 
+  const waiting = useRef(0);
   const open = useCallback(() => {
+    // From another view the slide rule is not there: go to "Wynik" first and wait until it is drawn.
+    cancelAnimationFrame(waiting.current);
+    if (!document.querySelector(STEPS[1]!.target)) {
+      dispatchEvent(new Event(HOME_EVENT));
+      const until = performance.now() + 1500;
+      const wait = () => {
+        if (document.querySelector(STEPS[1]!.target) || performance.now() > until) openNow();
+        else waiting.current = requestAnimationFrame(wait);
+      };
+      waiting.current = requestAnimationFrame(wait);
+      return;
+    }
+    openNow();
+  }, []);
+  const openNow = useCallback(() => {
     const list = stepsShown();
     if (list.length === 0) return;
     clearTimeout(fading.current);
     backTo.current = document.activeElement as HTMLElement | null;
     setAt(0);
+    setOnPhone(targetBox(".nav") !== null);
     setSteps(list);
     release.current?.();
     release.current = onBack(() => {
@@ -161,7 +188,10 @@ export default function FirstSteps({ linksIn }: { linksIn: Element | null }) {
     const done = release.current;
     release.current = null;
     done?.();
-    backTo.current?.focus?.();
+    // Back where the focus was; at the first start (nothing had it) - the first amount, on a computer.
+    const back = backTo.current;
+    if (back && back !== document.body && back.isConnected) back.focus();
+    else if (!onPhoneRef.current) document.querySelector<HTMLElement>(".amounts input")?.focus({ preventScroll: true });
   }, []);
   const closeRef = useRef(close);
   closeRef.current = close;
@@ -191,7 +221,9 @@ export default function FirstSteps({ linksIn }: { linksIn: Element | null }) {
     if (!el.matches(":popover-open")) el.showPopover?.();
     const part = document.querySelector(step.target);
     part?.scrollIntoView({ block: "center", behavior: motionReduced() ? "auto" : "smooth" });
-    note.current?.focus({ preventScroll: true });
+    // The note takes the focus when it opens (or the pressed button went away, like "Wstecz" on the
+    // second note); after "Dalej" the focus stays on it and the new words are read out (aria-live).
+    if (!note.current?.contains(document.activeElement)) note.current?.focus({ preventScroll: true });
   }, [step]);
 
   // Esc skips the notes wherever the focus is (a hint or a window open above takes its Esc first).
@@ -215,6 +247,8 @@ export default function FirstSteps({ linksIn }: { linksIn: Element | null }) {
       frameId = requestAnimationFrame(() => {
         const box = targetBox(step.target);
         const n = note.current;
+        // The part went away (e.g. another tab clicked under the notes): no frame around nothing.
+        if (!box) setFrame(null);
         if (!box || !n) return;
         // The bars at the bottom (the answer and the tabs on a phone, the footer) stay free.
         const bars = [...document.querySelectorAll(".dock, .nav, .foot")].map((el) => el.getBoundingClientRect()).filter((r) => r.height > 0 && r.top > innerHeight / 2);
@@ -292,6 +326,7 @@ export default function FirstSteps({ linksIn }: { linksIn: Element | null }) {
               aria-labelledby={`${id}-t`}
               aria-describedby={`${id}-d`}
               tabIndex={-1}
+              aria-live="polite"
               style={spot ? { transform: `translate(${spot.left}px, ${spot.top}px)` } : undefined}
               onKeyDown={onKey}
             >
@@ -303,7 +338,7 @@ export default function FirstSteps({ linksIn }: { linksIn: Element | null }) {
                   {step.title}
                 </h2>
                 <p id={`${id}-d`} className="steps__text">
-                  {step.text}
+                  {(onPhone && step.phone) || step.text}
                 </p>
               </div>
               <div className="steps__buttons">

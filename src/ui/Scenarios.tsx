@@ -3,13 +3,19 @@
  * scenarios kept on the device (assumption "zapis ostatnich danych i kilku scenariuszy"). The data
  * typed last time are kept on their own (App), these are the ones the person wants to come back to.
  */
-import { useId, useState } from "react";
+import { useCallback, useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { IS_DEMO } from "../demo";
 import { dateShort } from "./format";
 import { smoothly } from "./motion";
 import Reveal from "./Reveal";
 import { SAVED_MAX, type SavedScenario } from "./saved";
+
+/** The day of saving in local time (the kept moment is in UTC - after midnight it would show yesterday). */
+const localDate = (iso: string) => {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? dateShort(iso.slice(0, 10)) : `${d.getDate()}.${String(d.getMonth() + 1).padStart(2, "0")}.${d.getFullYear()}`;
+};
 
 interface Props {
   saved: SavedScenario[];
@@ -26,6 +32,9 @@ type Status = { text: string; undo?: boolean; link?: string } | null;
 export default function Scenarios({ saved, onSave, onLoad, onDelete, onUndoDelete, link, onPdf }: Props) {
   const [name, setName] = useState("");
   const [status, setStatus] = useState<Status>(null);
+  const nameField = useRef<HTMLInputElement>(null);
+  // "Cofnij" takes the focus from the deleted row's "Usuń", which is gone.
+  const focusOnShow = useCallback((el: HTMLButtonElement | null) => el?.focus(), []);
   const [pdfBusy, setPdfBusy] = useState(false);
   const nameId = useId();
 
@@ -69,7 +78,7 @@ export default function Scenarios({ saved, onSave, onLoad, onDelete, onUndoDelet
         Zapisz i udostępnij
       </h2>
       <div className="scenarios__actions">
-        <button type="button" className="scenarios__button" onClick={() => void pdf()} disabled={pdfBusy} aria-busy={pdfBusy}>
+        <button type="button" className="scenarios__button" onClick={() => !pdfBusy && void pdf()} aria-disabled={pdfBusy || undefined} aria-busy={pdfBusy}>
           {pdfBusy ? "Robię PDF…" : "Pobierz PDF"}
         </button>
         <button type="button" className="scenarios__button" onClick={() => void copy()}>
@@ -83,6 +92,7 @@ export default function Scenarios({ saved, onSave, onLoad, onDelete, onUndoDelet
         </label>
         <div className="scenarios__row">
           <input
+            ref={nameField}
             id={nameId}
             value={name}
             maxLength={60}
@@ -111,11 +121,13 @@ export default function Scenarios({ saved, onSave, onLoad, onDelete, onUndoDelet
           <>
             {" "}
             <button
+              ref={focusOnShow}
               type="button"
               className="link"
               onClick={() => {
                 onUndoDelete();
                 setStatus(null);
+                nameField.current?.focus();
               }}
             >
               Cofnij
@@ -132,7 +144,7 @@ export default function Scenarios({ saved, onSave, onLoad, onDelete, onUndoDelet
             <li key={s.name} className="scenarios__item">
               <span className="scenarios__name">
                 {s.name}
-                {s.saved && <span className="scenarios__date"> · {dateShort(s.saved.slice(0, 10))}</span>}
+                {s.saved && <span className="scenarios__date"> · {localDate(s.saved)}</span>}
               </span>
               <button
                 type="button"

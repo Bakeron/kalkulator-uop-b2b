@@ -4,6 +4,7 @@
  */
 import { formatZl, type Bp, type Money } from "../calc/money";
 import type { Rates } from "../calc/rates";
+import { plural } from "./format";
 import { ACTS } from "./guide";
 import type { HintText } from "./Hint";
 
@@ -60,6 +61,24 @@ export function hints(r: Rates) {
       text: "Benefity na umowie o pracę (karta sportowa, opieka medyczna, premia, trzynastka) dolicza się do przychodu - płaci się od nich podatek i zwykle składki. Na B2B ich nie ma albo płaci się za nie samemu.",
       more: more("ustawa o PIT art. 12", ACTS.pit.url),
     },
+    // One hint for each benefit (plan A38): what it is and how the calculator counts it. The keys
+    // are the kinds of benefits (ui/model.ts BENEFITS).
+    "karta-sportowa": {
+      text: "Karta na siłownie, baseny i zajęcia sportowe, za którą płaci pracodawca. Nie dostajesz jej w pieniądzach, ale jej wartość dolicza się do pensji: płacisz od niej składki ZUS i podatek, więc na rękę wychodzi trochę mniej. Kalkulator dolicza wpisaną kwotę co miesiąc.",
+      more: more("ustawa o PIT art. 12 ust. 1", ACTS.pit.url),
+    },
+    "opieka-medyczna": {
+      text: "Prywatny abonament lekarski opłacany przez pracodawcę. Liczy się jak karta sportowa: nie dostajesz go w pieniądzach, a jego wartość dolicza się do pensji - płacisz od niej składki ZUS i podatek. Kalkulator dolicza wpisaną kwotę co miesiąc.",
+      more: more("ustawa o PIT art. 12 ust. 1", ACTS.pit.url),
+    },
+    "premia-roczna": {
+      text: "Jednorazowa premia raz w roku, wypłacana razem z pensją. Od premii płaci się składki ZUS i podatek jak od pensji. Kalkulator wlicza ją w grudniu - w tym miesiącu na rękę jest więcej, ale i podatek bywa wyższy.",
+      more: more("ustawa o PIT art. 12 ust. 1", ACTS.pit.url),
+    },
+    trzynastka: {
+      text: "Trzynastka to dodatkowa, trzynasta pensja raz w roku. Z mocy ustawy dostają ją pracownicy budżetówki (urzędy, szkoły, szpitale publiczne) - zwykle do końca marca, za poprzedni rok. W firmie prywatnej tylko wtedy, gdy zapisano ją w umowie albo regulaminie. Składki ZUS i podatek jak od pensji. Kalkulator wlicza ją w marcu.",
+      more: more("ustawa o PIT art. 12 ust. 1", ACTS.pit.url),
+    },
     form: {
       text: "Jak liczy się podatek na B2B. Kalkulator liczy wszystkie formy i może sam wybrać najkorzystniejszą. Porównanie form jest w zakładce „Co warto wiedzieć”.",
       more: more("ustawa o PIT art. 9a", ACTS.pit.url),
@@ -76,11 +95,11 @@ export function hints(r: Rates) {
       text: "Od tej daty liczą się etapy ZUS (ulga na start, preferencyjny ZUS) i to, od kiedy są faktury.",
     },
     startRelief: {
-      text: `Przez ${r.startReliefMonths} miesięcy od założenia pierwszej firmy można nie płacić składek społecznych - płaci się tylko zdrowotną. Nie przysługuje przy pracy dla byłego pracodawcy w tym samym zakresie.`,
+      text: `Przez ${r.startReliefMonths} ${plural(r.startReliefMonths, "miesiąc", "miesiące", "miesięcy")} od założenia pierwszej firmy można nie płacić składek społecznych - płaci się tylko zdrowotną. Nie przysługuje przy pracy dla byłego pracodawcy w tym samym zakresie.`,
       more: more("Prawo przedsiębiorców art. 18", ACTS.business.url),
     },
     preferential: {
-      text: `Przez ${r.preferentialMonths} miesiące po uldze na start składki społeczne liczy się od niższej podstawy ${zl(r.preferentialBase)} (30% płacy minimalnej).`,
+      text: `Przez ${r.preferentialMonths} ${plural(r.preferentialMonths, "miesiąc", "miesiące", "miesięcy")} po uldze na start składki społeczne liczy się od niższej podstawy ${zl(r.preferentialBase)} (30% płacy minimalnej).`,
       more: more("ustawa o systemie ubezpieczeń społecznych art. 18a", ACTS.zus.url),
     },
     smallZusPlus: {
@@ -139,7 +158,7 @@ export function hints(r: Rates) {
       more: more("ustawa o PIT art. 22 ust. 2 pkt 2", ACTS.pit.url),
     },
     zlecenie: {
-      text: "Zlecenie u własnego pracodawcy liczy się jak pensję - z pełnymi składkami. U kogoś innego, gdy pensja z etatu wynosi co najmniej płacę minimalną, ze zlecenia płaci się tylko zdrowotną, chyba że wybierze się dobrowolne składki społeczne.",
+      text: "Zlecenie u własnego pracodawcy liczy się jak pensja - z pełnymi składkami. U kogoś innego, gdy pensja z etatu wynosi co najmniej płacę minimalną, ze zlecenia płaci się tylko zdrowotną, chyba że wybierze się dobrowolne składki społeczne.",
       more: more("ustawa o systemie ubezpieczeń społecznych art. 9", ACTS.zus.url),
     },
     dzielo: {

@@ -1,13 +1,14 @@
 /**
- * The "Źródła" tab (assumption A1 "Źródła i Odśwież", A3): every number of the rates file with
- * its source and the date it was checked, and the new legal acts found by "Odśwież". The button
+ * The "Źródła" tab (assumption A1 "Źródła i Odśwież", A3): what changes and when, every number of
+ * the rates file with its source and the date it was checked, and the new legal acts found by "Odśwież". The button
  * itself, the NBP rate and the font licences are in Settings (Dane, Waluta, O aplikacji - B4 a).
  */
+import type { ReactNode } from "react";
 import { newestCheck, type RateItem, type RatesFile } from "../calc/rates";
 import { dateShort, plural } from "./format";
 import Reveal from "./Reveal";
 import type { Kept } from "./refresh";
-import { checkedText, ITEM_ORDER, itemLabel, STATUS_WORDS, valueText } from "./rules";
+import { checkedText, ITEM_ORDER, itemLabel, splitSource, STATUS_WORDS, valueText } from "./rules";
 
 /** What the last "Odśwież" said, one line per part. */
 export interface RefreshReport {
@@ -19,10 +20,14 @@ export interface RefreshReport {
 interface Props {
   file: RatesFile;
   /** The file came from the repository (newer than the one in the app). */
+  /** The same file without the applied AI proposals - its check date says how fresh the data are. */
+  base: RatesFile;
   fromRepo: boolean;
   kept: Kept;
   /** Opens Settings → Dane, where "Odśwież" is. */
   onSettings: () => void;
+  /** "Co się zmieni i kiedy" - moved here from under every view (plan A31, B6 a). */
+  upcoming: ReactNode;
 }
 
 export const when = (iso: string) => {
@@ -30,23 +35,25 @@ export const when = (iso: string) => {
   return Number.isNaN(d.getTime()) ? "" : `${dateShort(iso.slice(0, 10))}, ${d.toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" })}`;
 };
 
+/** A short link like a parts list ("Dz.U. 2026 poz. 592"), the article beside it - no address as text (B6 a). */
 function Source({ s }: { s: RateItem<unknown> }) {
+  const { ref, rest } = splitSource(s.source);
   return (
     <span className="sources__meta">
       <a href={s.url} target="_blank" rel="noreferrer noopener">
-        {s.source}
-      </a>{" "}
-      · {checkedText(s)} · {STATUS_WORDS[s.status]}
-      <span className="sources__url">{s.url}</span>
+        {ref}
+      </a>
+      {rest && ` · ${rest}`} · {checkedText(s)} · {STATUS_WORDS[s.status]}
     </span>
   );
 }
 
-export default function Sources({ file, fromRepo, kept, onSettings }: Props) {
-  const checked = newestCheck(file);
+export default function Sources({ file, base, fromRepo, kept, onSettings, upcoming }: Props) {
+  const checked = newestCheck(base);
   const acts = kept.acts.filter((a) => a.published >= checked);
   return (
     <div className="sources">
+      {upcoming}
       <section className="sources__refresh" aria-labelledby="refresh-title">
         <h3 id="refresh-title" className="changes__title">
           Czy dane są aktualne
@@ -89,8 +96,8 @@ export default function Sources({ file, fromRepo, kept, onSettings }: Props) {
           Liczby w obliczeniach - {file.year} rok
         </h3>
         <p className="answer__note">
-          Każda liczba z przepisu albo obwieszczenia, z odnośnikiem i datą, kiedy ją sprawdziłem. „Zmiana w projekcie” to wartość
-          z ustawy, która jeszcze nie obowiązuje - liczona tylko przy przełączniku „razem z projektami”.
+          Każda liczba z odnośnikiem do przepisu i datą sprawdzenia. „Zmiana w projekcie” liczy się tylko przy przełączniku „razem
+          z projektami”.
         </p>
         <ul className="sources__list">
           {ITEM_ORDER.map((key) => {

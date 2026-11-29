@@ -363,21 +363,25 @@ export interface ScaleModel {
 
 const UOP_STEP = 25_000;
 const B2B_STEP = 100_000;
+/** At most this many UoP samples - a huge amount (e.g. 1 mln zł) would else take seconds or hang. */
+const UOP_SAMPLES = 400;
 
 /**
  * The scales depend only on the assumptions (not on the two amounts), so they are computed once
- * per change of the assumptions: UoP every 250 zł, B2B every 1 000 zł.
+ * per change of the assumptions: UoP every 250 zł, B2B every 1 000 zł (sparser for huge amounts).
  */
 export function scaleModel(s: Scenario, rates: Rates, max: Money): ScaleModel {
   const offers = offersOf(s, rates);
   const min = 400_000;
+  const uopStep = Math.max(UOP_STEP, Math.ceil((max - min) / UOP_SAMPLES / UOP_STEP) * UOP_STEP);
+  const b2bStep = (uopStep / UOP_STEP) * B2B_STEP;
   const uop: ScaleModel["uop"] = [];
-  for (let g = min; g <= max; g += UOP_STEP) {
+  for (let g = min; g <= max; g += uopStep) {
     uop.push({ amount: g, net: calculateCombined({ ...offers.uop, uop: { ...offers.uop.uop!, gross: g } }, rates).netYear });
   }
   const top = uop[uop.length - 1]!.net;
   const b2b: ScaleModel["b2b"] = [];
-  for (let r = 0; r <= max * 3; r += B2B_STEP) {
+  for (let r = 0; r <= max * 3; r += b2bStep) {
     const input = { ...offers.b2b, b2b: { ...offers.b2b.b2b!, rate: { ...offers.b2b.b2b!.rate, amount: r } } };
     const all = compareCombined(input, rates);
     const form = s.form ?? all.best;
@@ -474,8 +478,9 @@ export function profitChart(model: ScaleModel, uopNetYear: Money, b2bRate: Money
   const low = Math.min(b2bRate, b2bNeeded ?? b2bRate);
   const high = Math.max(b2bRate, b2bNeeded ?? b2bRate);
   const last = model.b2b[model.b2b.length - 1]!.amount;
-  const from = Math.max(0, Math.floor((low * 0.5) / B2B_STEP) * B2B_STEP);
-  const to = Math.min(last, Math.max(from + 5 * B2B_STEP, Math.ceil((high * 1.5) / B2B_STEP) * B2B_STEP));
+  const step = model.b2b.length > 1 ? model.b2b[1]!.amount - model.b2b[0]!.amount : B2B_STEP;
+  const from = Math.max(0, Math.floor((low * 0.5) / step) * step);
+  const to = Math.min(last, Math.max(from + 5 * step, Math.ceil((high * 1.5) / step) * step));
   const points = model.b2b
     .filter((p) => p.amount >= from && p.amount <= to)
     .map((p) => ({ rate: p.amount, diff: Math.round((p.net - uopNetYear) / 12), form: p.form }));

@@ -168,3 +168,13 @@ describe("belowMinWage", () => {
     expect(belowMinWage(0, rates.minWage, 2026)).not.toBeNull();
   });
 });
+
+describe("scales of a huge amount (audit 29.11.2026: 999 999 999 999 zł hung the calculation)", () => {
+  it("keeps the samples few and the chart filled", () => {
+    const s = { ...defaultScenario(), uopGross: 100_000_000_00 };
+    const { result, model } = calculator(rates)(s);
+    expect(model.uop.length).toBeLessThanOrEqual(402);
+    const chart = profitChart(model, result.comparison.uop.netYear, s.b2bRate, result.b2bNeeded);
+    expect(chart.points.length).toBeGreaterThan(1);
+  });
+});

@@ -65,7 +65,11 @@ describe("deadlines", () => {
 
   it("yearly: in the next year, the return form follows the tax form", () => {
     const ryczalt = yearlyDeadlines("ryczalt", 2026);
-    expect(ryczalt.map((d) => d.date)).toEqual(["28 lutego 2027", "30 kwietnia 2027", "30 kwietnia 2027", "20 maja 2027"]);
+    // 28 February 2027 is a Sunday - the deadline moves to Monday (audit 29.11.2026).
+    expect(ryczalt.map((d) => d.date)).toEqual(["1 marca 2027", "30 kwietnia 2027", "30 kwietnia 2027", "20 maja 2027"]);
+    expect(ryczalt[0]!.source).toContain("Ordynacja podatkowa art. 12 § 5");
+    // 2028: a leap year (29 February, Tuesday); 30 April is a Sunday and 1 May a holiday; 20 May a Saturday.
+    expect(yearlyDeadlines("skala", 2027).map((d) => d.date)).toEqual(["29 lutego 2028", "2 maja 2028", "2 maja 2028", "22 maja 2028"]);
     expect(ryczalt[2]!.what).toContain("PIT-28");
     expect(ryczalt[2]!.source).toContain("ryczałcie");
     expect(yearlyDeadlines("liniowy", 2027)[2]!.what).toContain("PIT-36L");
