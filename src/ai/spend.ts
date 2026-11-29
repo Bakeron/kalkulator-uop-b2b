@@ -152,4 +152,4 @@ export function dollarsTyped(text: string, max = MAX_TOP_UP): number | "" | null
 export const canAsk = (s: Spending, today: Date) => spentToday(s, today) + ESTIMATE_USD.high <= s.limitUsd;
 
 /** "0,23 $" - dollars with two decimals, the Polish way. */
-export const usd = (n: number) => `${n.toFixed(2).replace(".", ",")} $`;
+export const usd = (n: number) => `${n.toFixed(2).replace(".", ",")} $`;

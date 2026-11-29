@@ -4,7 +4,7 @@
  * in Settings → AI (AiSettings.tsx); here only today's spending with a way there. The window opens
  * only with a key saved - without it the button opens Settings → AI.
  */
-import { useRef, useState } from "react";
+import { useRef, useState, type MouseEvent } from "react";
 import type { RatesFile } from "../calc/rates";
 import { changeId, isOfficial, question, readAnswer, systemPrompt, verify, type AiAnswer, type AiChange, type Applied, type Checked } from "../ai/check";
 import { ask, errorText, fetchSource, type AiError } from "../ai/bridge";
@@ -44,6 +44,15 @@ function wasText(c: AiChange, files: readonly RatesFile[]): string {
 
 function Proposal({ checked, files, onApply, onSkip }: { checked: Checked; files: readonly RatesFile[]; onApply: () => void; onSkip: () => void }) {
   const { change: c, verdict, reasons } = checked;
+  // The proposal goes away once decided - the focus goes to the next one (or back to "Sprawdź przepisy z AI").
+  const decide = (e: MouseEvent<HTMLButtonElement>, then: () => void) => {
+    const li = e.currentTarget.closest("li");
+    const to =
+      (li?.nextElementSibling ?? li?.previousElementSibling)?.querySelector<HTMLButtonElement>(".ai__buttons button:not(:disabled), .ai__buttons .ai__plain") ??
+      li?.closest(".ai")?.querySelector<HTMLButtonElement>(".sources__actions button");
+    then();
+    to?.focus();
+  };
   const [sure, setSure] = useState(false);
   const title = c.type === "value" ? `${itemLabel(c.key)} - ${c.year}${c.target === "pending" ? " (zapowiedź, jeszcze nie obowiązuje)" : ""}` : `Co się zmieni: ${c.title} - ${c.year}`;
   const now = c.type === "value" ? valueText(c.key, c.value) : `${c.what} (od: ${c.from})`;
@@ -51,7 +60,7 @@ function Proposal({ checked, files, onApply, onSkip }: { checked: Checked; files
     <li className={`ai__item ai__item--${verdict}`}>
       <p className="ai__item-title">{title}</p>
       <p>
-        było: <span className="amount">{wasText(c, files)}</span> -&gt; jest: <strong className="amount">{now}</strong>
+        było: <span className="amount">{wasText(c, files)}</span> → jest: <strong className="amount">{now}</strong>
         {c.type === "value" && <> - od {c.from}</>}
       </p>
       <p className="ai__meta">
@@ -73,10 +82,10 @@ function Proposal({ checked, files, onApply, onSkip }: { checked: Checked; files
         </div>
       )}</Reveal>
       <div className="ai__buttons">
-        <button type="button" className="sources__button" disabled={verdict === "check" && !sure} onClick={onApply}>
+        <button type="button" className="sources__button" disabled={verdict === "check" && !sure} onClick={(e) => decide(e, onApply)}>
           Zastosuj
         </button>
-        <button type="button" className="ai__plain" onClick={onSkip}>
+        <button type="button" className="ai__plain" onClick={(e) => decide(e, onSkip)}>
           Pomiń
         </button>
       </div>
@@ -137,7 +146,7 @@ export default function AiCheck({ files, acts, applied, usdRate, hint, spending,
       <p className="ai__row">
         <span>
           Dziś wydane: <span className="amount">{usd(spent)}</span> z <span className="amount">{usd(spending.limitUsd)}</span>
-          {zlText(spent, usdRate)}.
+          {zlText(spent, usdRate)} - to szacunek.
         </span>
         <button type="button" className="ai__plain" onClick={onSettings}>
           Klucz, limit i wydatki - Ustawienia → AI
@@ -145,16 +154,19 @@ export default function AiCheck({ files, acts, applied, usdRate, hint, spending,
       </p>
 
       <div className="sources__actions">
-        <button type="button" className="sources__button" disabled={!hint || !allowed || busy !== null} onClick={check}>
+        <button type="button" className="sources__button" disabled={!hint || !allowed} aria-disabled={busy !== null || undefined} onClick={() => busy === null && void check()}>
           Sprawdź przepisy z AI
         </button>
-        <span className="sources__state">
+        <span className="sources__state" role="status">
+          {answer && !busy && <span className="sr-only">Gotowe - propozycji do sprawdzenia: {checked.length}. </span>}
           {busy ??
             (!hint
               ? "Najpierw zapisz klucz w Ustawieniach → AI."
               : allowed
                 ? `Koszt jednego sprawdzenia: ok. ${usd(ESTIMATE_USD.low)}-${usd(ESTIMATE_USD.high)}${zlText(ESTIMATE_USD.high, usdRate)}.`
-                : "Dzienny limit wyczerpany - podnieś go albo spróbuj jutro.")}
+                : spent < spending.limitUsd
+                  ? `Do dziennego limitu zostało ${usd(spending.limitUsd - spent)} - za mało na jedno sprawdzenie (do ${usd(ESTIMATE_USD.high)}). Podnieś limit albo spróbuj jutro.`
+                  : "Dzienny limit wyczerpany - podnieś go albo spróbuj jutro.")}
         </span>
       </div>
       <p role="status" className="ai__error">

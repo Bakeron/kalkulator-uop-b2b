@@ -78,6 +78,6 @@ describe("spending", () => {
   });
 
   it("writes dollars the Polish way", () => {
-    expect(usd(0.234)).toBe("0,23 $");
+    expect(usd(0.234)).toBe("0,23 $");
   });
 });

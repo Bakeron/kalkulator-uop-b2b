@@ -15,8 +15,8 @@ import { CURRENCY_NAME, CURRENCY_SIGN } from "./currency";
 import { GUIDE_URL, showFirstSteps } from "./FirstSteps";
 import { FONTS } from "./fonts";
 import { dateShort } from "./format";
-import { placeAll } from "./marks";
 import { smoothly } from "./motion";
+import { fadeSwap } from "./fade";
 import Reveal from "./Reveal";
 import type { Currency, Kept } from "./refresh";
 import { when, type RefreshReport } from "./Sources";
@@ -53,6 +53,8 @@ interface Props {
   onStill: (reduce: boolean) => void;
   currency: Currency;
   onCurrency: (c: Currency) => void;
+  /** The NBP rate could not be fetched when the currency was chosen. */
+  fxFailed: boolean;
   kept: Kept;
   /** "Odśwież" running, its last report. */
   busy: boolean;
@@ -72,6 +74,9 @@ export default function Settings(props: Props) {
   const { open, onSection, onClose } = props;
   const dialog = useRef<HTMLDialogElement>(null);
   const body = useRef<HTMLDivElement>(null);
+  // Where a fade still under way is going (the tab row shows it chosen itself - ui/Tabs.tsx).
+  const aimed = useRef<Section | null>(null);
+  const downBeside = useRef(false);
   const isOpen = open !== null;
 
   // Opened and closed from the state; Back closes it while it is open.
@@ -86,11 +91,6 @@ export default function Settings(props: Props) {
     };
   }, [isOpen, onClose]);
 
-  // The sliding line under the chosen tab and option: measured once the window is laid out.
-  useLayoutEffect(() => {
-    if (isOpen) placeAll();
-  }, [isOpen, open?.section, props.theme, props.currency]);
-
   // A new part starts at its top.
   useLayoutEffect(() => {
     if (body.current) body.current.scrollTop = 0;
@@ -100,6 +100,15 @@ export default function Settings(props: Props) {
   const last = useRef<SettingsOpen>({ section: "look", wantKey: false });
   if (open) last.current = open;
   const section = last.current.section;
+  // The part under the tabs changes by a fade (ui/fade.ts).
+  const choose = (k: Section) => {
+    if (k === (aimed.current ?? section)) return;
+    aimed.current = k;
+    fadeSwap(body.current, "set", () => {
+      aimed.current = null;
+      flushSync(() => onSection(k));
+    });
+  };
   return (
     <dialog
       ref={dialog}
@@ -108,9 +117,13 @@ export default function Settings(props: Props) {
       onClose={() => {
         if (isOpen) onClose();
       }}
-      // A click beside the window (on the dimmed page) closes it.
+      // A click beside the window (on the dimmed page) closes it - not a drag that only ends there
+      // (e.g. selecting text in the window).
+      onPointerDown={(e) => {
+        downBeside.current = e.target === e.currentTarget;
+      }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) e.currentTarget.close();
+        if (e.target === e.currentTarget && downBeside.current) e.currentTarget.close();
       }}
     >
       <div className="settings__sheet">
@@ -123,7 +136,7 @@ export default function Settings(props: Props) {
         <Tabs
           items={SECTIONS}
           chosen={section}
-          onChange={onSection}
+          onChange={choose}
           label="Części ustawień"
           prefix="set"
           className="tabs settings__tabs"
@@ -145,7 +158,7 @@ function Part({ section, ...p }: Props & { section: Section }) {
       return (
         <>
           <Group title="Motyw">
-            <fieldset className="theme" data-mark="input:checked + span">
+            <fieldset className="theme">
               <legend className="sr-only">Motyw</legend>
               {(["light", "dark", "system"] as const).map((t) => (
                 <label key={t}>
@@ -170,7 +183,7 @@ function Part({ section, ...p }: Props & { section: Section }) {
       return (
         <>
           <Group title="Waluta wyników">
-            <fieldset className="theme" data-mark="input:checked + span">
+            <fieldset className="theme">
               <legend className="sr-only">Waluta wyników</legend>
               {CURRENCIES.map((c) => (
                 <label key={c}>
@@ -201,7 +214,11 @@ function Part({ section, ...p }: Props & { section: Section }) {
                 ).
               </p>
             ) : (
-              <p className="set-state">Jeszcze nie pobrany - pobiorę go, gdy wybierzesz euro albo dolary, albo przy „Odśwież” w części „Dane”.</p>
+              <p className="set-state">
+                {p.fxFailed
+                  ? "Nie udało się pobrać (brak sieci?) - spróbuję znowu przy zmianie waluty albo przy „Odśwież” w części „Dane”."
+                  : "Jeszcze nie pobrany - pobiorę go, gdy wybierzesz euro albo dolary, albo przy „Odśwież” w części „Dane”."}
+              </p>
             )}
           </Group>
         </>
@@ -215,7 +232,7 @@ function Part({ section, ...p }: Props & { section: Section }) {
             Nowe akty pokazuję w zakładce „Źródła”.
           </p>
           <p className="sources__actions">
-            <button type="button" className="sources__button" onClick={p.onRefresh} disabled={p.busy} aria-describedby="refresh-state">
+            <button type="button" className="sources__button" onClick={() => !p.busy && p.onRefresh()} aria-disabled={p.busy || undefined} aria-describedby="refresh-state">
               {p.busy ? "Sprawdzam…" : "Odśwież"}
             </button>
             <span id="refresh-state" className="sources__state" role="status">
@@ -265,7 +282,8 @@ function Part({ section, ...p }: Props & { section: Section }) {
                 className="sources__button"
                 onClick={() => {
                   p.onClose();
-                  showFirstSteps();
+                  // Once the window is closed - while it is open, the page under it cannot take the focus.
+                  setTimeout(showFirstSteps, 0);
                 }}
               >
                 Pokaż pierwsze kroki

@@ -1,18 +1,5 @@
 /* "Sprawdź przepisy z AI" - the settings dialog (assumption A4), in the slide rule look of app.css. */
 
-.ai-open {
-  padding: 0.35rem 0.75rem;
-  border: 1px solid var(--line);
-  background: transparent;
-  color: var(--ink);
-  font: inherit;
-  cursor: pointer;
-}
-
-.ai-open:hover {
-  box-shadow: inset 0 -3px 0 var(--ink);
-}
-
 .ai-dialog {
   width: min(46rem, calc(100vw - 2rem));
   max-height: calc(100vh - 2rem);
@@ -106,7 +93,8 @@
   border: 0;
   background: none;
   color: var(--ink);
-  text-decoration: underline;
+  /* Not the shorthand: it would reset the thickness to auto, which cannot glide to 2px on hover. */
+  text-decoration-line: underline;
   text-underline-offset: 3px;
   cursor: pointer;
 }

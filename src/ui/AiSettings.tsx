@@ -88,7 +88,7 @@ export default function AiSettings({ app, hint, onHint, vaultError, spending, on
           </div>
           <div>
             <dt>Co wysyła</dt>
-            <dd>Tylko obecne stawki z kalkulatora i listę nowych aktów prawnych. Twoich kwot, założeń ani zapisanych porównań - nigdy.</dd>
+            <dd>Tylko obecne stawki z kalkulatora i listę nowych aktów prawnych. Twoich kwot, założeń ani zapisanych scenariuszy - nigdy.</dd>
           </div>
         </dl>
       </section>
@@ -125,8 +125,9 @@ export default function AiSettings({ app, hint, onHint, vaultError, spending, on
         <h3 id="ai-money-title">Wydatki</h3>
         <DollarField
           label="Dzienny limit wydatków (w $)"
-          note="Po tej kwocie dziś nie da się zapytać Claude - do jutra albo do podniesienia limitu. Sprawdzane przed każdym zapytaniem - wyjątkowo drogie zapytanie może go lekko przekroczyć."
+          note="Po tej kwocie dziś nie da się zapytać Claude'a - do jutra albo do podniesienia limitu. Sprawdzane przed każdym zapytaniem - wyjątkowo drogie zapytanie może go lekko przekroczyć."
           value={spending.limitUsd}
+          min={ESTIMATE_USD.high}
           max={100}
           off={off}
           onSave={(v) => change({ ...spending, limitUsd: v ?? spending.limitUsd })}
@@ -205,7 +206,10 @@ function KeyField({ off, hint, onHint, want }: { off: boolean; hint: string | nu
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (want) input.current?.focus({ preventScroll: false });
+    // After the window opens (its showModal runs after this effect and would take the focus).
+    if (!want) return;
+    const t = setTimeout(() => input.current?.focus({ preventScroll: false }), 0);
+    return () => clearTimeout(t);
   }, [want]);
 
   const attempt = async (action: () => Promise<void>) => {
@@ -238,7 +242,12 @@ function KeyField({ off, hint, onHint, want }: { off: boolean; hint: string | nu
   };
   const save = (e: FormEvent) => {
     e.preventDefault();
-    if (!value.trim()) return;
+    if (busy || !value.trim()) return;
+    // Every Anthropic key starts like this - a wrong paste is caught before the vault.
+    if (!value.trim().startsWith("sk-ant-")) {
+      setError("To nie wygląda na klucz Anthropic - klucz zaczyna się od sk-ant-. Skopiuj go jeszcze raz z konsoli Claude.");
+      return;
+    }
     void attempt(async () => {
       onHint(await setKey(value));
       setValue("");
@@ -252,6 +261,8 @@ function KeyField({ off, hint, onHint, want }: { off: boolean; hint: string | nu
       onHint(null);
       setValue("");
       setRevealed(null);
+      // "Usuń klucz" goes away - the focus goes to the empty field.
+      input.current?.focus();
     });
 
   return (
@@ -260,7 +271,7 @@ function KeyField({ off, hint, onHint, want }: { off: boolean; hint: string | nu
         <label htmlFor={id} className="set-field__label">
           Klucz API Anthropic (zaczyna się od sk-ant-)
         </label>
-        <button type="button" className="link" aria-controls={id} aria-pressed={shown} disabled={off || busy} onClick={toggle}>
+        <button type="button" className="link" aria-controls={id} disabled={off} aria-disabled={busy || undefined} onClick={() => !busy && toggle()}>
           {shown ? "Ukryj klucz" : "Pokaż klucz"}
         </button>
       </div>
@@ -278,11 +289,11 @@ function KeyField({ off, hint, onHint, want }: { off: boolean; hint: string | nu
           aria-describedby={`${id}-state`}
           onChange={(e) => setValue(e.target.value)}
         />
-        <button type="submit" className="sources__button" disabled={off || busy || !value.trim() || value === revealed}>
+        <button type="submit" className="sources__button" disabled={off || !value.trim() || value === revealed} aria-disabled={busy || undefined}>
           Zapisz w sejfie
         </button>
         {hint && (
-          <button type="button" className="ai__plain" disabled={off || busy} onClick={remove}>
+          <button type="button" className="ai__plain" disabled={off} aria-disabled={busy || undefined} onClick={() => !busy && remove()}>
             Usuń klucz
           </button>
         )}
@@ -304,6 +315,7 @@ function DollarField({
   label,
   note,
   value,
+  min = 0.01,
   max,
   off,
   onSave,
@@ -312,6 +324,8 @@ function DollarField({
   label: string;
   note: string;
   value: number | null;
+  /** The daily limit has to fit at least one check. */
+  min?: number;
   max: number;
   off: boolean;
   onSave: (v: number | null) => void;
@@ -321,7 +335,7 @@ function DollarField({
   const shown = value === null ? "" : String(value).replace(".", ",");
   const [text, setText] = useState<string | null>(null);
   const typed = text === null ? null : dollarsTyped(text, max);
-  const wrong = text !== null && (typed === null || (required && typed === ""));
+  const wrong = text !== null && (typed === null || (required && typed === "") || (typeof typed === "number" && typed < min));
   const commit = () => {
     if (text === null) return;
     if (!wrong) onSave(typed === "" ? null : (typed as number));
@@ -339,7 +353,7 @@ function DollarField({
         disabled={off}
         value={text ?? shown}
         aria-invalid={wrong}
-        aria-describedby={`${id}-note`}
+        aria-describedby={wrong ? `${id}-warn ${id}-note` : `${id}-note`}
         onChange={(e) => setText(e.target.value)}
         onBlur={commit}
         onKeyDown={(e) => {
@@ -350,7 +364,7 @@ function DollarField({
         }}
       />
       <Reveal show={wrong}>
-        <p className="set-warn">Wpisz kwotę w dolarach, np. 5 albo 20,50 (od 0,01 do {max.toLocaleString("pl-PL")}).</p>
+        <p className="set-warn" id={`${id}-warn`}>Wpisz kwotę w dolarach, np. 5 albo 20,50 (od {usd(min).replace(/\s\$$/, "")} do {max.toLocaleString("pl-PL")}).</p>
       </Reveal>
       <span id={`${id}-note`} className="set-note">
         {note}

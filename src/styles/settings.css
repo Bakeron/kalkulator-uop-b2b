@@ -86,18 +86,6 @@
   padding: 0.25rem 1.5rem 1.5rem;
 }
 
-/* A new part fades in and comes up a little. */
-.settings__panel {
-  animation: set-in var(--t) var(--ease);
-}
-
-@keyframes set-in {
-  from {
-    opacity: 0;
-    transform: translateY(0.4rem);
-  }
-}
-
 .set-group {
   margin-top: 1rem;
 }
@@ -136,12 +124,6 @@
   cursor: pointer;
 }
 
-.set-check input {
-  width: 1.15rem;
-  height: 1.15rem;
-  margin: 0;
-  accent-color: var(--ink);
-}
 
 .set-list {
   margin: 0;
@@ -219,7 +201,8 @@
 .set-how summary {
   cursor: pointer;
   font-weight: 700;
-  text-decoration: underline;
+  /* Not the shorthand: it would reset the thickness to auto, which cannot glide to 2px on hover. */
+  text-decoration-line: underline;
   text-underline-offset: 3px;
 }
 
@@ -314,7 +297,7 @@
 }
 
 .settings input:disabled,
-.settings button:disabled {
+.settings button:is(:disabled, [aria-disabled="true"]) {
   cursor: not-allowed;
 }
 
@@ -345,7 +328,10 @@
   }
 }
 
-/* ---- The header: "Sprawdź przepisy z AI" and the gear "Ustawienia" ---- */
+/* ---- The header (plan A29, B5 a): each action an icon drawn with a thin line and its name.
+   Under the pointer the background turns to the slide's grey and a line is drawn under the
+   button, the icon moves a little (the gear turns); pressed, it sinks by a pixel
+   like every other button (app.css). ---- */
 
 .top__actions {
   display: flex;
@@ -355,36 +341,131 @@
   margin-left: auto;
 }
 
-.set-open {
+.top__btn {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.45rem;
+  min-height: 2.25rem;
   padding: 0.35rem 0.75rem;
   border: 1px solid var(--line);
   background: transparent;
   color: var(--ink);
   font: inherit;
+  text-decoration: none;
   cursor: pointer;
-  transition: box-shadow var(--t) var(--ease);
+  transition:
+    background-color var(--t) var(--ease),
+    box-shadow var(--t) var(--ease),
+    transform var(--t) var(--ease);
 }
 
-.set-open:hover {
-  box-shadow: inset 0 -3px 0 var(--ink);
+.top__btn:hover {
+  background-color: var(--slide);
+  box-shadow: inset 0 -3px 0 var(--red);
 }
 
-.set-open:focus-visible,
-.ai-open:focus-visible {
+.top__btn:focus-visible {
   outline: 2px solid var(--red);
   outline-offset: 2px;
 }
 
+.top__btn svg {
+  flex: none;
+  width: 1.15rem;
+  height: 1.15rem;
+  overflow: visible;
+}
+
+.top__move,
 .set-open svg {
-  width: 1.1rem;
-  height: 1.1rem;
   transition: transform calc(var(--t) * 2) var(--ease);
 }
 
-/* The gear turns a little under the pointer. */
-.set-open:hover svg {
+/* The arrow goes down into the tray, the magnifier slides along the lines, the page turns a
+   little, the gear turns by one tooth. */
+.top__btn:hover .top__move,
+.top__btn:focus-visible .top__move {
+  transform: translate(0, 2px);
+}
+
+.ai-open:hover .top__move,
+.ai-open:focus-visible .top__move {
+  transform: translate(-2px, 0);
+}
+
+a.top__btn:hover .top__move,
+a.top__btn:focus-visible .top__move {
+  transform: skewY(-6deg);
+  transform-origin: 12px 12px;
+}
+
+.set-open:hover svg,
+.set-open:focus-visible svg {
   transform: rotate(45deg);
+}
+
+/* A narrow window: the icons alone; the name becomes a small label under the button, shown
+   under the pointer and with the keyboard focus (it stays the button's name for a reader). */
+@media (max-width: 900px) {
+  /* The name gives way (two lines if it must), the icons stay in one row beside it. */
+  .top {
+    flex-wrap: nowrap;
+    gap: 0.5rem;
+  }
+
+  .top__name {
+    min-width: 0;
+    line-height: 1.25;
+  }
+
+  .top__actions {
+    flex: none;
+    flex-wrap: nowrap;
+    gap: 0.35rem;
+  }
+
+  .top__btn {
+    justify-content: center;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    padding: 0.35rem;
+  }
+
+  .top__btn svg {
+    width: 1.35rem;
+    height: 1.35rem;
+  }
+
+  .top__label {
+    position: absolute;
+    top: calc(100% + 0.4rem);
+    right: 0;
+    z-index: 30;
+    padding: 0.25rem 0.5rem;
+    border: 1px solid var(--ink);
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 0.875rem;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(-4px);
+    transition:
+      opacity var(--t) var(--ease),
+      transform var(--t) var(--ease);
+  }
+
+  .top__btn:focus-visible .top__label {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Only a real pointer shows the label on hover - a tap on a phone would leave it hanging. */
+@media (max-width: 900px) and (hover: hover) {
+  .top__btn:hover .top__label {
+    opacity: 1;
+    transform: none;
+  }
 }

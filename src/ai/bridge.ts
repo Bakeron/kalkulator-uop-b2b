@@ -54,9 +54,11 @@ export function errorText(e: AiError): string {
     case "nokey":
       return "Brak klucza API - wklej go w Ustawienia → AI.";
     case "key":
-      return "Klucz API nie działa (zły, wyłączony albo usunięty). Sprawdź go na console.anthropic.com i wklej ponownie.";
+      return "Klucz API nie działa (zły, wyłączony albo usunięty). Sprawdź go w konsoli Claude (platform.claude.com, „API keys”) i wklej ponownie.";
     case "funds":
-      return "Brak środków na koncie Anthropic. Doładuj konto na console.anthropic.com (Billing) i spróbuj ponownie.";
+      return "Brak środków na koncie Anthropic. Doładuj konto w konsoli Claude (platform.claude.com, „Billing”) i spróbuj ponownie.";
+    case "limit":
+      return "Konto Anthropic doszło do limitu wydatków ustawionego w konsoli Claude (platform.claude.com, „Limits”). Podnieś go tam albo poczekaj do nowego miesiąca.";
     case "busy":
       return "Anthropic jest chwilowo zajęty (limit zapytań na minutę). Spróbuj za minutę - to nie blokada do jutra.";
     case "overloaded":
@@ -66,7 +68,7 @@ export function errorText(e: AiError): string {
     case "offline":
       return "Brak połączenia z internetem. Sprawdź sieć i spróbuj ponownie.";
     case "timeout":
-      return "Brak odpowiedzi w czasie (5 minut). Spróbuj ponownie później.";
+      return "Brak odpowiedzi w czasie. Sprawdź sieć i spróbuj ponownie później.";
     case "vault":
       return "Nie udało się użyć sejfu systemu na klucz (Menedżer poświadczeń Windows). Uruchom aplikację ponownie.";
     case "format":

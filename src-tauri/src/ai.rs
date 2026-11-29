@@ -24,7 +24,7 @@ const MAX_QUESTION: usize = 200_000;
 /// An error for the page: `kind` picks the message and the advice shown to the user.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct AiError {
-    /// "nokey", "key", "funds", "busy", "overloaded", "offline", "timeout", "server",
+    /// "nokey", "key", "funds", "limit", "busy", "overloaded", "offline", "timeout", "server",
     /// "source", "vault", "format", "other".
     pub kind: &'static str,
     pub message: String,
@@ -110,6 +110,9 @@ pub fn api_error(status: u16, body: &str) -> AiError {
     let lower = body.to_lowercase();
     let kind = if lower.contains("credit balance") || lower.contains("billing") {
         "funds"
+    } else if lower.contains("usage limit") {
+        // The spending limit set on the account (Limits in the console), not the per-minute one.
+        "limit"
     } else {
         match status {
             401 | 403 => "key",
@@ -275,6 +278,8 @@ mod tests {
         assert_eq!(api_error(429, r#"{"error":{"message":"rate limit"}}"#).kind, "busy");
         assert_eq!(api_error(529, r#"{"error":{"type":"overloaded_error","message":"Overloaded"}}"#).kind, "overloaded");
         assert_eq!(api_error(500, "<html>").kind, "server");
+        let limit = r#"{"error":{"message":"You have reached your specified API usage limits. You will regain access on 2026-12-01 at 00:00 UTC."}}"#;
+        assert_eq!(api_error(400, limit).kind, "limit");
         assert_eq!(api_error(400, r#"{"error":{"message":"bad"}}"#).kind, "other");
     }
 
