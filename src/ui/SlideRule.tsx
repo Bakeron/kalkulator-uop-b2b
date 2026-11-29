@@ -6,6 +6,7 @@
  */
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import type { Money } from "../calc/money";
+import { useMoney } from "./currency";
 import { numberWhole, zlWhole } from "./format";
 import { rateForUop, uopForRate, type ScaleModel } from "./model";
 import { motionReduced } from "./motion";
@@ -31,6 +32,8 @@ const SNAP = 10_000; // 100 zł
 const snap = (v: Money) => Math.max(0, Math.round(v / SNAP) * SNAP);
 
 export default function SlideRule({ model, uopGross, b2bRate, b2bNeeded, onUop, onB2b }: Props) {
+  // The rule is for typing amounts, like the fields above it - always in złoty (audit of functions, point 3 a).
+  const inZl = useMoney().currency !== "PLN" ? " - kwoty w zł" : "";
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(720);
   const [drag, setDrag] = useState<{ handle: Handle; value: Money } | null>(null);
@@ -213,7 +216,7 @@ export default function SlideRule({ model, uopGross, b2bRate, b2bNeeded, onUop, 
   return (
     <div className={`rule${dragging ? " is-dragging" : ""}`} ref={box}>
       <p className="rule__caption">
-        <span className="rule__solid" aria-hidden="true" /> Umowa o pracę - brutto miesięcznie
+        <span className="rule__solid" aria-hidden="true" /> Umowa o pracę - brutto miesięcznie{inZl}
       </p>
       <svg
         width={width}
@@ -316,7 +319,7 @@ export default function SlideRule({ model, uopGross, b2bRate, b2bNeeded, onUop, 
         </g>
       </svg>
       <p className="rule__caption">
-        <span className="rule__dashed" aria-hidden="true" /> B2B - netto na fakturze miesięcznie (bez VAT)
+        <span className="rule__dashed" aria-hidden="true" /> B2B - netto na fakturze miesięcznie (bez VAT){inZl}
       </p>
     </div>
   );

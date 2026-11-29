@@ -13,6 +13,7 @@ import { hints } from "./hints";
 import { BENEFITS, defaultScenario, type Scenario } from "./model";
 import Reveal from "./Reveal";
 import { MONEY_MAX } from "./saved";
+import { startText, type AssumeGroup } from "./warnings";
 
 const FORM_NAMES: Record<TaxForm, string> = { skala: "skala", liniowy: "liniowy 19%", ryczalt: "ryczałt", ipbox: "IP Box 5%" };
 
@@ -44,15 +45,36 @@ const COST_PRESETS: CostItem[] = [
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
+/**
+ * Only the fields that work count as "zmienione" (audit of functions, point 7 a): a hidden field
+ * keeps its value for when its option comes back, but does not change the result now.
+ */
+export function inUse(s: Scenario): Scenario {
+  const d = defaultScenario();
+  return {
+    ...s,
+    uop: {
+      ...s.uop,
+      creativePercent: s.uop.authors ? s.uop.creativePercent : d.uop.creativePercent,
+      benefits: s.uop.benefits.map((b) => (b.on ? b : { ...b, amount: BENEFITS[b.kind].amount })),
+    },
+    b2b: s.b2b.smallZusPlus ? s.b2b : { ...s.b2b, prevRevenue: d.b2b.prevRevenue, prevIncome: d.b2b.prevIncome },
+    family: s.family.married ? s.family : { ...s.family, joint: d.family.joint, spouseIncome: d.family.spouseIncome },
+  };
+}
+
 interface Props {
   scenario: Scenario;
   best: TaxForm;
   year: number;
   rates: Rates;
+  /** Groups with a note under the result (ui/warnings.ts) - their sentence gets a mark. */
+  marks?: ReadonlySet<AssumeGroup>;
   onChange: (s: Scenario) => void;
 }
 
-export default function Assumptions({ scenario: s, best, year, rates, onChange }: Props) {
+export default function Assumptions({ scenario: s, best, year, rates, marks, onChange }: Props) {
+  const noted = (g: AssumeGroup) => marks?.has(g) ?? false;
   const h = hints(rates);
   const d = defaultScenario();
   const set = <K extends keyof Scenario>(key: K, value: Scenario[K]) => onChange({ ...s, [key]: value });
@@ -60,6 +82,7 @@ export default function Assumptions({ scenario: s, best, year, rates, onChange }
   const setB2b = (patch: Partial<Scenario["b2b"]>) => set("b2b", { ...s.b2b, ...patch });
   const setFamily = (patch: Partial<Scenario["family"]>) => set("family", { ...s.family, ...patch });
   const setExtra = (patch: Partial<Scenario["extra"]>) => set("extra", { ...s.extra, ...patch });
+  const u = inUse(s);
 
   return (
     <section className="assume" aria-labelledby="assume-t">
@@ -70,7 +93,8 @@ export default function Assumptions({ scenario: s, best, year, rates, onChange }
 
       <Group
         sentence={uopSentence(s)}
-        changed={!same(s.uop, d.uop)}
+        noted={noted("uop")}
+        changed={!same(u.uop, d.uop)}
         onReset={() => set("uop", d.uop)}
       >
         <Check hint={h.ppk} label="PPK - wpłaty do Pracowniczych Planów Kapitałowych" checked={s.uop.ppk} onChange={(ppk) => setUop({ ppk })} />
@@ -110,7 +134,8 @@ export default function Assumptions({ scenario: s, best, year, rates, onChange }
 
       <Group
         sentence={b2bSentence(s, best, year)}
-        changed={s.form !== d.form || !same({ ...s.b2b, paidDaysOff: 0 }, { ...d.b2b, paidDaysOff: 0 })}
+        noted={noted("b2b")}
+        changed={s.form !== d.form || !same({ ...u.b2b, paidDaysOff: 0 }, { ...d.b2b, paidDaysOff: 0 })}
         onReset={() => onChange({ ...s, form: d.form, b2b: { ...d.b2b, paidDaysOff: s.b2b.paidDaysOff } })}
       >
         <fieldset className="field">
@@ -158,6 +183,7 @@ export default function Assumptions({ scenario: s, best, year, rates, onChange }
             />
           </label>
         </Hinted>
+        <Reveal show={startText(s.b2b.startDate, year) !== null}>{() => <p className="assume__note">{startText(s.b2b.startDate, year)}</p>}</Reveal>
         <Check hint={h.startRelief} label="Ulga na start - pierwsze 6 miesięcy bez składek społecznych" checked={s.b2b.startRelief} onChange={(startRelief) => setB2b({ startRelief })} />
         <Check hint={h.preferential} label="Preferencyjny ZUS - kolejne 24 miesiące od niższej podstawy" checked={s.b2b.preferential} onChange={(preferential) => setB2b({ preferential })} />
         <Check hint={h.smallZusPlus} label="Mały ZUS Plus po preferencyjnym (zależy od zeszłego roku)" checked={s.b2b.smallZusPlus} onChange={(smallZusPlus) => setB2b({ smallZusPlus })} />
@@ -203,7 +229,7 @@ export default function Assumptions({ scenario: s, best, year, rates, onChange }
         </fieldset>
       </Group>
 
-      <Group sentence={costsSentence(s)} changed={!same(s.costs, d.costs)} onReset={() => set("costs", d.costs)}>
+      <Group sentence={costsSentence(s)} noted={noted("costs")} changed={!same(s.costs, d.costs)} onReset={() => set("costs", d.costs)}>
         {s.costs.map((c, i) => (
           <CostRow
             key={i}
@@ -218,7 +244,7 @@ export default function Assumptions({ scenario: s, best, year, rates, onChange }
         )}</Reveal>
       </Group>
 
-      <Group sentence={`VAT: ${VAT_NAMES[s.vat]}.`} changed={s.vat !== d.vat} onReset={() => set("vat", d.vat)}>
+      <Group sentence={`VAT: ${VAT_NAMES[s.vat]}.`} noted={noted("vat")} changed={s.vat !== d.vat} onReset={() => set("vat", d.vat)}>
         <fieldset className="field">
           <legend>
             VAT na B2B <Hint term="VAT na B2B" hint={h.vat} />
@@ -234,6 +260,7 @@ export default function Assumptions({ scenario: s, best, year, rates, onChange }
 
       <Group
         sentence={daysSentence(s)}
+        noted={noted("days")}
         changed={s.vacationDays !== d.vacationDays || s.sickDays !== d.sickDays || s.sickKind !== d.sickKind || s.over50 !== d.over50 || s.b2b.paidDaysOff !== 0}
         onReset={() => onChange({ ...s, vacationDays: d.vacationDays, sickDays: d.sickDays, sickKind: d.sickKind, over50: d.over50, b2b: { ...s.b2b, paidDaysOff: 0 } })}
       >
@@ -277,7 +304,7 @@ export default function Assumptions({ scenario: s, best, year, rates, onChange }
         <Check hint={h.over50} label="Mam ponad 50 lat (pracodawca płaci za 14 dni choroby, nie 33)" checked={s.over50} onChange={(over50) => set("over50", over50)} />
       </Group>
 
-      <Group sentence={familySentence(s)} changed={!same(s.family, d.family)} onReset={() => set("family", d.family)}>
+      <Group sentence={familySentence(s)} noted={noted("family")} changed={!same(u.family, d.family)} onReset={() => set("family", d.family)}>
         <Check label="Jestem w związku małżeńskim przez cały rok" checked={s.family.married} onChange={(married) => setFamily({ married, joint: married && s.family.joint })} />
         <Reveal show={s.family.married}>{() => (
           <>
@@ -289,8 +316,8 @@ export default function Assumptions({ scenario: s, best, year, rates, onChange }
         <p className="assume__note">Na B2B wspólne rozliczenie i ulga na dzieci działają tylko na skali - na liniowym i ryczałcie nie.</p>
       </Group>
 
-      <Group sentence={extraSentence(s)} changed={!same(s.extra, d.extra)} onReset={() => set("extra", d.extra)}>
-        <p className="assume__note">Te umowy masz niezależnie od wybranej oferty, więc liczę je przy obu - podatek ze wszystkich razem.</p>
+      <Group sentence={extraSentence(s)} noted={noted("extra")} changed={!same(s.extra, d.extra)} onReset={() => set("extra", d.extra)}>
+        <p className="assume__note">Te umowy masz niezależnie od wybranej oferty, więc kalkulator liczy je przy obu - podatek ze wszystkich razem.</p>
         <Check hint={h.job} label="Druga umowa o pracę (u innego pracodawcy)" checked={s.extra.job !== null} onChange={(on) => setExtra({ job: on ? 400_000 : null })} />
         <Reveal show={s.extra.job !== null}>{() => (
           <ZlField label="Druga umowa o pracę - brutto miesięcznie" value={s.extra.job!} onChange={(job) => setExtra({ job })} />
@@ -329,7 +356,7 @@ export default function Assumptions({ scenario: s, best, year, rates, onChange }
         )}</Reveal>
         <Check
           hint={h.sideBusiness}
-          label="Przy umowie o pracę prowadzę też firmę (liczę ją na skali)"
+          label="Przy umowie o pracę prowadzę też firmę (kalkulator liczy ją na skali)"
           checked={s.extra.sideBusiness !== null}
           onChange={(on) => setExtra({ sideBusiness: on ? 300_000 : null })}
         />
@@ -402,7 +429,7 @@ export function assumptionSentences(s: Scenario, best: TaxForm, year: number): s
   return [uopSentence(s), b2bSentence(s, best, year), costsSentence(s), daysSentence(s), familySentence(s), extraSentence(s)];
 }
 
-function Group({ sentence, changed = false, onReset, children }: { sentence: string; changed?: boolean; onReset?: () => void; children: ReactNode }) {
+function Group({ sentence, changed = false, noted = false, onReset, children }: { sentence: string; changed?: boolean; noted?: boolean; onReset?: () => void; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const id = useId();
   const head = useRef<HTMLButtonElement>(null);
@@ -411,6 +438,11 @@ function Group({ sentence, changed = false, onReset, children }: { sentence: str
       <button ref={head} type="button" className="assume__sentence" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
         {sentence}
         {changed && <span className="assume__changed"> (zmienione)</span>}
+        {/* A mark, not only a colour: the sign and words for a screen reader (audit of functions, point 1 a). */}
+        <span className="assume__noted" data-on={noted || undefined} aria-hidden={!noted}>
+          <span aria-hidden="true">!</span>
+          <span className="sr-only"> - uwaga pod wynikiem</span>
+        </span>
       </button>
       <div className="assume__fields" id={id} inert={!open}>
         <div>
@@ -456,7 +488,7 @@ function Check({ label, checked, onChange, hint }: { label: string; checked: boo
   );
 }
 
-function NumField(props: { label: string; value: number; min: number; max: number; unit: string; onChange: (v: number) => void; hint?: HintText }) {
+export function NumField(props: { label: string; value: number; min: number; max: number; unit: string; onChange: (v: number) => void; hint?: HintText }) {
   return (
     <Hinted term={props.label} hint={props.hint}>
       <NumInput {...props} />

@@ -13,6 +13,8 @@ export const inApp = (): boolean => isTauri();
 export interface AiError {
   kind: string;
   message: string;
+  /** Tokens used by the rounds before the error (paid for) - counted in the spending. */
+  spent?: Usage;
 }
 
 export interface AskAnswer extends Usage {

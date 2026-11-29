@@ -3,9 +3,10 @@ import rates2026 from "../rates/2026.json";
 import rates2027 from "../rates/2027.json";
 import { loadRates, type RatesFile } from "../calc/rates";
 import { knowledge, type Chapter } from "./guide";
+import { withBill } from "../testing/withBill";
 
 const k2026 = knowledge(loadRates(rates2026 as RatesFile));
-const k2027 = knowledge(loadRates(rates2027 as RatesFile, "z-projektami"));
+const k2027 = knowledge(loadRates(withBill(rates2027 as RatesFile), "z-projektami"));
 
 const allText = (chapters: Chapter[]) =>
   chapters

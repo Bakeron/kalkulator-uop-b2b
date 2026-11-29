@@ -7,7 +7,8 @@
  */
 import { useId } from "react";
 import type { TaxForm } from "../calc/b2b";
-import { MONTHS, plural, zlWhole } from "./format";
+import { useMoney, type ResultMoney } from "./currency";
+import { MONTHS, plural } from "./format";
 import { monthlyDeadlines, unpaidDays, yearlyDeadlines, type TapeMonth } from "./year";
 
 const CELL = 10;
@@ -41,7 +42,7 @@ function Strip({ marks, kind, ids }: { marks: Mark[]; kind: "uop" | "b2b"; ids: 
   );
 }
 
-function monthSentence(t: TapeMonth): string {
+function monthSentence(t: TapeMonth, m: ResultMoney): string {
   const u = [`${dni(t.uop.worked)} pracy`, t.uop.vacation > 0 && `${dni(t.uop.vacation)} płatnego urlopu`, t.uop.sick > 0 && `${dni(t.uop.sick)} płatnej choroby`];
   const b = [
     `${dni(t.b2b.worked)} pracy`,
@@ -50,11 +51,12 @@ function monthSentence(t: TapeMonth): string {
     t.b2b.inactive > 0 && `${dni(t.b2b.inactive)} przed założeniem firmy`,
   ];
   const list = (a: (string | false)[]) => a.filter(Boolean).join(", ");
-  return `${MONTHS[t.month]}: ${dni(t.days)} roboczych. Umowa o pracę: ${list(u)}, na rękę ${zlWhole(t.uopNet)}. B2B: ${list(b)}, na rękę ${zlWhole(t.b2bNet)}.`;
+  return `${MONTHS[t.month]}: ${dni(t.days)} roboczych. Umowa o pracę: ${list(u)}, na rękę ${m.whole(t.uopNet)}. B2B: ${list(b)}, na rękę ${m.whole(t.b2bNet)}.`;
 }
 
 export default function YearTape(props: { tape: TapeMonth[]; year: number; form: TaxForm; vatPayer: boolean; sickPercent: number }) {
   const { tape, year, form, vatPayer, sickPercent } = props;
+  const m = useMoney();
   const id = useId();
   const ids = { hatch: `${id}-hatch`, cross: `${id}-cross` };
   const days = tape.reduce((a, t) => a + t.days, 0);
@@ -116,7 +118,7 @@ export default function YearTape(props: { tape: TapeMonth[]; year: number; form:
       <ol className="tape">
         {tape.map((t) => (
           <li key={t.month} className="tape__month">
-            <span className="sr-only">{monthSentence(t)}</span>
+            <span className="sr-only">{monthSentence(t, m)}</span>
             <div aria-hidden="true">
               <p className="tape__name">
                 {MONTHS[t.month]} <span className="tape__count">{t.days} dni</span>
@@ -132,8 +134,8 @@ export default function YearTape(props: { tape: TapeMonth[]; year: number; form:
                   ["cut", t.b2b.vacation + t.b2b.sick],
                 ])}
               />
-              <p className="tape__net tape__net--uop">{zlWhole(t.uopNet)}</p>
-              <p className="tape__net tape__net--b2b">{zlWhole(t.b2bNet)}</p>
+              <p className="tape__net tape__net--uop">{m.whole(t.uopNet)}</p>
+              <p className="tape__net tape__net--b2b">{m.whole(t.b2bNet)}</p>
             </div>
           </li>
         ))}

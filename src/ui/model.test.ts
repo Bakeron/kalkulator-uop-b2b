@@ -4,7 +4,7 @@ import { defaultB2bInput } from "../calc/b2b";
 import { b2bForUopEqual, uopForB2bEqual } from "../calc/compare";
 import { loadRates, type RatesFile } from "../calc/rates";
 import { defaultUopInput } from "../calc/uop";
-import { b2bBreakdown, belowMinWage, calculator, defaultScenario, profitChart, hasOthers, mainResult, monthRows, offersOf, uopBreakdown } from "./model";
+import { b2bBreakdown, belowMinWage, calculator, defaultScenario, profitChart, hasOthers, mainResult, monthRows, monthWhy, offersOf, rateUnit, uopBreakdown } from "./model";
 
 const rates = loadRates(rates2026 as RatesFile);
 
@@ -176,5 +176,41 @@ describe("scales of a huge amount (audit 29.11.2026: 999 999 999 999 zł hung th
     expect(model.uop.length).toBeLessThanOrEqual(402);
     const chart = profitChart(model, result.comparison.uop.netYear, s.b2bRate, result.b2bNeeded);
     expect(chart.points.length).toBeGreaterThan(1);
+  });
+});
+
+describe("B2B rate per day or hour (audit of functions 29.11.2026, point 2 a)", () => {
+  it("a day rate goes back and forth through the month without losing a grosz", () => {
+    const day = rateUnit({ rateKind: "dzienna", hoursPerDay: 8 }, 2026);
+    const hour = rateUnit({ rateKind: "godzinowa", hoursPerDay: 8 }, 2026);
+    for (const amount of [80_000, 123_456, 15_000]) {
+      expect(day.toUnit(day.toMonth(amount))).toBe(amount);
+      expect(hour.toUnit(hour.toMonth(amount))).toBe(amount);
+    }
+    expect(hour.toMonth(10_000)).toBe(day.toMonth(80_000));
+    expect(rateUnit({ rateKind: "miesieczna", hoursPerDay: 8 }, 2026).toUnit(1_500_000)).toBe(1_500_000);
+  });
+
+  it("is invoiced per day worked: the calculation gets the day rate, the screen a month", () => {
+    const unit = rateUnit({ rateKind: "dzienna", hoursPerDay: 8 }, 2026);
+    const s = { ...defaultScenario(), rateKind: "dzienna" as const, b2bRate: unit.toMonth(80_000) };
+    expect(offersOf(s, rates).b2b.b2b!.rate).toEqual({ kind: "dzienna", amount: 80_000, hoursPerDay: 8 });
+    const r = mainResult(s, rates);
+    expect(r.amounts.b2bRate).toBe(s.b2bRate);
+    const b = r.b2bShown.b2b!;
+    expect(b.total.revenue).toBe(80_000 * b.days.invoiced);
+    // The break-even comes back as a month, close to the monthly rate's.
+    const monthly = mainResult({ ...s, rateKind: "miesieczna" }, rates).b2bNeeded!;
+    expect(Math.abs(r.b2bNeeded! - monthly)).toBeLessThan(monthly * 0.03);
+  });
+});
+
+describe("monthWhy (audit of functions 29.11.2026, point 10 c)", () => {
+  it("says why B2B gives nothing before the business starts", () => {
+    const s = { ...defaultScenario(), sickDays: 0, b2b: { ...defaultScenario().b2b, startDate: "2026-07-01" } };
+    const r = mainResult(s, rates);
+    const rows = monthRows(r.comparison.uop, r.b2bShown);
+    expect(monthWhy(rows[0]!)).toMatch(/^B2B: \d+ dni roboczych przed założeniem firmy$/);
+    expect(rows[7]!.beforeStart).toBe(0);
   });
 });

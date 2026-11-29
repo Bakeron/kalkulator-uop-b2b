@@ -15,7 +15,7 @@ import { CURRENCY_NAME, CURRENCY_SIGN } from "./currency";
 import { GUIDE_URL, showFirstSteps } from "./FirstSteps";
 import { FONTS } from "./fonts";
 import { dateShort } from "./format";
-import { smoothly } from "./motion";
+import { smoothly, type Motion } from "./motion";
 import { fadeSwap } from "./fade";
 import Reveal from "./Reveal";
 import type { Currency, Kept } from "./refresh";
@@ -34,6 +34,8 @@ export type Section = (typeof SECTIONS)[number]["key"];
 
 export type Theme = "system" | "light" | "dark";
 const THEME_NAME: Record<Theme, string> = { light: "Jasny", dark: "Ciemny", system: "Jak w systemie" };
+/** "Ruch": three choices like the theme - the system can decide again (audit of functions, point 8 a). */
+const MOTION_NAME: Record<Motion, string> = { reduce: "Ogranicz", full: "Pełne", system: "Jak w systemie" };
 const CURRENCIES = ["PLN", "EUR", "USD"] as const;
 
 /** What the window was opened for; `null` = closed. `onClose` must keep its identity (useCallback). */
@@ -49,8 +51,8 @@ interface Props {
   onClose: () => void;
   theme: Theme;
   onTheme: (t: Theme) => void;
-  still: boolean;
-  onStill: (reduce: boolean) => void;
+  motion: Motion;
+  onMotion: (m: Motion) => void;
   currency: Currency;
   onCurrency: (c: Currency) => void;
   /** The NBP rate could not be fetched when the currency was chosen. */
@@ -169,12 +171,17 @@ function Part({ section, ...p }: Props & { section: Section }) {
             </fieldset>
             <p className="set-note">„Jak w systemie” zmienia się sam razem z ustawieniem Windows albo telefonu.</p>
           </Group>
-          <Group title="Ruch">
-            <label className="set-check">
-              <input type="checkbox" checked={p.still} onChange={(e) => p.onStill(e.target.checked)} />
-              <span>Ogranicz animacje</span>
-            </label>
-            <p className="set-note">Zakładki, okna i liczby zmieniają się od razu, bez przesuwania i przenikania. Bez wyboru decyduje ustawienie systemu.</p>
+          <Group title="Animacje">
+            <fieldset className="theme">
+              <legend className="sr-only">Animacje</legend>
+              {(["reduce", "full", "system"] as const).map((m) => (
+                <label key={m}>
+                  <input type="radio" name="motion" checked={p.motion === m} onChange={() => p.onMotion(m)} />
+                  <span data-text={MOTION_NAME[m]}>{MOTION_NAME[m]}</span>
+                </label>
+              ))}
+            </fieldset>
+            <p className="set-note">„Ogranicz”: zakładki, okna i liczby zmieniają się od razu, bez przesuwania i przenikania. „Jak w systemie” idzie za ustawieniem Windows albo telefonu.</p>
           </Group>
         </>
       );
@@ -195,7 +202,7 @@ function Part({ section, ...p }: Props & { section: Section }) {
               ))}
             </fieldset>
             <p className="set-note">
-              Podatki i ZUS liczę zawsze w złotych - wyniki przeliczam po średnim kursie NBP. Stawkę B2B możesz wpisać w euro albo dolarach w samym polu
+              Podatki i ZUS kalkulator liczy zawsze w złotych - wyniki przelicza po średnim kursie NBP. Stawkę B2B możesz wpisać w euro albo dolarach w samym polu
               stawki.
             </p>
           </Group>
@@ -217,7 +224,7 @@ function Part({ section, ...p }: Props & { section: Section }) {
               <p className="set-state">
                 {p.fxFailed
                   ? "Nie udało się pobrać (brak sieci?) - spróbuję znowu przy zmianie waluty albo przy „Odśwież” w części „Dane”."
-                  : "Jeszcze nie pobrany - pobiorę go, gdy wybierzesz euro albo dolary, albo przy „Odśwież” w części „Dane”."}
+                  : "Jeszcze nie pobrany - kalkulator pobierze go, gdy wybierzesz euro albo dolary, albo przy „Odśwież” w części „Dane”."}
               </p>
             )}
           </Group>
@@ -229,7 +236,7 @@ function Part({ section, ...p }: Props & { section: Section }) {
         <Group title="Czy dane są aktualne">
           <p className="set-note">
             „Odśwież” pobiera tylko dane publiczne: plik stawek z repozytorium, nowe akty prawne z API Sejmu i kurs NBP. Twoje kwoty nigdzie nie wychodzą.
-            Nowe akty pokazuję w zakładce „Źródła”.
+            Nowe akty są w zakładce „Źródła”.
           </p>
           <p className="sources__actions">
             <button type="button" className="sources__button" onClick={() => !p.busy && p.onRefresh()} aria-disabled={p.busy || undefined} aria-describedby="refresh-state">

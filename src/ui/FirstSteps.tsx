@@ -13,6 +13,7 @@ import { createPortal } from "react-dom";
 import { IS_DEMO } from "../demo";
 import { onBack } from "./back";
 import { motionReduced } from "./motion";
+import { scrollWithin } from "./scroll";
 import "../styles/steps.css";
 
 export interface Step {
@@ -220,7 +221,7 @@ export default function FirstSteps({ linksIn }: { linksIn: Element | null }) {
     if (!step || !el) return;
     if (!el.matches(":popover-open")) el.showPopover?.();
     const part = document.querySelector(step.target);
-    part?.scrollIntoView({ block: "center", behavior: motionReduced() ? "auto" : "smooth" });
+    if (part) scrollWithin(part, "center");
     // The note takes the focus when it opens (or the pressed button went away, like "Wstecz" on the
     // second note); after "Dalej" the focus stays on it and the new words are read out (aria-live).
     if (!note.current?.contains(document.activeElement)) note.current?.focus({ preventScroll: true });

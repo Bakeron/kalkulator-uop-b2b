@@ -6,12 +6,11 @@
 import type { Money } from "../calc/money";
 import type { CombinedYear } from "../calc/multi";
 import { useMoney, type ResultMoney } from "./currency";
-import { MONTHS, plural } from "./format";
-import { monthRows } from "./model";
+import { MONTHS } from "./format";
+import { monthRows, monthWhy } from "./model";
 import Rolling from "./Rolling";
 
 const signed = (m: ResultMoney, v: Money) => (m.number(v) === "0" ? m.whole(0) : `${v > 0 ? "+" : "-"}${m.whole(Math.abs(v))}`);
-const days = (n: number, what: string) => `${what} ${n} ${plural(n, "dzień", "dni", "dni")}`;
 
 export default function MonthTable({ uop, b2b }: { uop: CombinedYear; b2b: CombinedYear }) {
   const m = useMoney();
@@ -37,7 +36,7 @@ export default function MonthTable({ uop, b2b }: { uop: CombinedYear; b2b: Combi
         </thead>
         <tbody>
           {rows.map((r) => {
-            const why = [r.vacation > 0 && days(r.vacation, "urlop"), r.sick > 0 && days(r.sick, "choroba")].filter(Boolean).join(", ");
+            const why = monthWhy(r);
             return (
               <tr key={r.month}>
                 <th scope="row">{MONTHS[r.month]}</th>

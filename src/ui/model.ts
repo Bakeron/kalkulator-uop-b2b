@@ -3,7 +3,7 @@
  * sentences, the break-even both ways, the breakdown of an average month and the two scales of
  * the slide rule (UoP gross on top, B2B rate below, equal net amounts opposite each other).
  */
-import { defaultB2bInput, defaultCosts, type B2bInput, type CostItem, type TaxForm, type VatMode } from "../calc/b2b";
+import { convertRate, defaultB2bInput, defaultCosts, type B2bInput, type CostItem, type RateKind, type TaxForm, type VatMode } from "../calc/b2b";
 import { b2bForUop, b2bForUopEqual, compareOffers, extrasYear, pensionYear, uopForB2b, uopForB2bEqual, type Comparison, type Offers } from "../calc/compare";
 import type { Bp, Money } from "../calc/money";
 import { calculateCombined, compareCombined, defaultCivil, defaultFamily, type CivilContract, type CombinedInput, type CombinedYear, type Family } from "../calc/multi";
@@ -36,7 +36,15 @@ export const KNOWN: readonly Known[] = ["obie", "uop", "b2b"];
 export interface Scenario {
   known: Known;
   uopGross: Money;
+  /** The B2B rate as a month (average month of the year) - whatever unit it is typed in. */
   b2bRate: Money;
+  /**
+   * The unit the B2B rate is typed and invoiced in (assumption A1): a month, a day or an hour -
+   * a day or an hour rate is invoiced for the days worked (audit of functions, point 2 a).
+   */
+  rateKind: RateKind;
+  /** Hours invoiced a working day (hour rate). */
+  hoursPerDay: number;
   /** `null` = the best form chosen by the calculator. */
   form: TaxForm | null;
   vacationDays: 20 | 26;
@@ -86,6 +94,8 @@ export function defaultScenario(): Scenario {
     known: "obie",
     uopGross: 1_200_000,
     b2bRate: 1_500_000,
+    rateKind: "miesieczna",
+    hoursPerDay: 8,
     form: null,
     vacationDays: 26,
     sickDays: 10,
@@ -137,11 +147,25 @@ function uopInput(s: Scenario): UopInput {
   };
 }
 
+/**
+ * The B2B rate of a month in the unit it is invoiced in, and back. The calculation works in that
+ * unit (a day rate is invoiced per day worked); the screen keeps a month to compare with UoP.
+ */
+export function rateUnit(s: Pick<Scenario, "rateKind" | "hoursPerDay">, year: number) {
+  const kind = s.rateKind;
+  const hoursPerDay = s.hoursPerDay;
+  return {
+    toUnit: (month: Money): Money => (kind === "miesieczna" ? month : convertRate({ kind: "miesieczna", amount: month, hoursPerDay }, kind, year)),
+    toMonth: (amount: Money): Money => (kind === "miesieczna" ? amount : convertRate({ kind, amount, hoursPerDay }, "miesieczna", year)),
+  };
+}
+
 function b2bInput(s: Scenario, rates: Rates): B2bInput {
   const base = defaultB2bInput(s.b2bRate, rates.year);
   const o = s.b2b;
   return {
     ...base,
+    rate: { kind: s.rateKind, amount: rateUnit(s, rates.year).toUnit(s.b2bRate), hoursPerDay: s.hoursPerDay },
     startDate: o.startDate || base.startDate,
     zus: {
       startRelief: o.startRelief,
@@ -276,6 +300,8 @@ export interface MonthRow {
   /** Days of holiday and sickness (calendar) in the month - the reasons of the dips. */
   vacation: number;
   sick: number;
+  /** Business days of the month before the B2B business starts - nothing on the B2B side then. */
+  beforeStart: number;
 }
 
 /**
@@ -294,7 +320,20 @@ export function monthRows(uop: CombinedYear, b2b: CombinedYear): MonthRow[] {
     b2bNet: monthNet(b2b, m),
     vacation: uop.uop?.months[m]?.days.vacation ?? 0,
     sick: uop.uop?.months[m]?.days.sick ?? 0,
+    beforeStart: b2b.b2b ? Math.max(0, b2b.b2b.months[m]!.days.business - b2b.b2b.months[m]!.days.active) : 0,
   }));
+}
+
+/** "Dlaczego inaczej" of a month: the days off of both and the days before the business starts. */
+export function monthWhy(r: MonthRow): string {
+  const days = (n: number, what: string) => `${what} ${n} ${n === 1 ? "dzień" : "dni"}`;
+  return [
+    r.vacation > 0 && days(r.vacation, "urlop"),
+    r.sick > 0 && days(r.sick, "choroba"),
+    r.beforeStart > 0 && `B2B: ${r.beforeStart} ${r.beforeStart === 1 ? "dzień roboczy" : "dni roboczych"} przed założeniem firmy`,
+  ]
+    .filter(Boolean)
+    .join(", ");
 }
 
 const sumOf = (list: Money[]) => list.reduce((a, b) => a + b, 0);
@@ -324,7 +363,8 @@ function withDerived(s: Scenario, rates: Rates): { shown: Scenario; derived: Mai
   const offers = offersOf(s, rates);
   const form = s.form ?? undefined;
   if (s.known === "uop") {
-    const amount = b2bForUopEqual(offers, rates, form).amount;
+    const found = b2bForUopEqual(offers, rates, form).amount;
+    const amount = found === null ? null : rateUnit(s, rates.year).toMonth(found);
     return { shown: amount === null ? s : { ...s, b2bRate: amount }, derived: { side: "b2b", amount } };
   }
   const amount = uopForB2bEqual(offers, rates, form).amount;
@@ -338,12 +378,13 @@ export function mainResult(given: Scenario, rates: Rates): MainResult {
   const formShown = s.form ?? comparison.b2b.best;
   const b2bShown = comparison.b2b.forms[formShown];
   const form = s.form ?? undefined;
+  const monthOf = (a: Money | null) => (a === null ? null : rateUnit(s, rates.year).toMonth(a));
   return {
     comparison,
     b2bShown,
     formShown,
     diffMonthly: Math.round((b2bShown.netYear - comparison.uop.netYear) / 12),
-    b2bNeeded: b2bForUop(offers, rates, form).amount,
+    b2bNeeded: monthOf(b2bForUop(offers, rates, form).amount),
     uopMatching: uopForB2b(offers, rates, form).amount,
     amounts: { uopGross: s.uopGross, b2bRate: s.b2bRate },
     derived,
@@ -375,6 +416,7 @@ export function scaleModel(s: Scenario, rates: Rates, max: Money): ScaleModel {
   const min = 400_000;
   const uopStep = Math.max(UOP_STEP, Math.ceil((max - min) / UOP_SAMPLES / UOP_STEP) * UOP_STEP);
   const b2bStep = (uopStep / UOP_STEP) * B2B_STEP;
+  const unit = rateUnit(s, rates.year);
   const uop: ScaleModel["uop"] = [];
   for (let g = min; g <= max; g += uopStep) {
     uop.push({ amount: g, net: calculateCombined({ ...offers.uop, uop: { ...offers.uop.uop!, gross: g } }, rates).netYear });
@@ -382,7 +424,7 @@ export function scaleModel(s: Scenario, rates: Rates, max: Money): ScaleModel {
   const top = uop[uop.length - 1]!.net;
   const b2b: ScaleModel["b2b"] = [];
   for (let r = 0; r <= max * 3; r += b2bStep) {
-    const input = { ...offers.b2b, b2b: { ...offers.b2b.b2b!, rate: { ...offers.b2b.b2b!.rate, amount: r } } };
+    const input = { ...offers.b2b, b2b: { ...offers.b2b.b2b!, rate: { ...offers.b2b.b2b!.rate, amount: unit.toUnit(r) } } };
     const all = compareCombined(input, rates);
     const form = s.form ?? all.best;
     const net = all.forms[form].netYear;

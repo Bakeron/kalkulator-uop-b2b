@@ -69,28 +69,28 @@ function b2bText(key: Part["key"], form: TaxForm): Text {
       return {
         name: "Koszty firmy",
         short: "księgowość i inne - z VAT, którego nie odzyskasz",
-        detail: "Płacisz sam dostawcom. Na skali i liniowym zmniejszają podatek, na ryczałcie nie.",
+        detail: "Płacisz samodzielnie dostawcom. Na skali i liniowym zmniejszają podatek, na ryczałcie nie.",
       };
     case "zus":
       return {
         name: "Składki na ZUS",
         short: "zależą od etapu firmy",
         detail:
-          "Płacisz sam, przelewem na swój rachunek składkowy w ZUS, do 20. dnia następnego miesiąca. Gdy w Założeniach są zaznaczone: przez pierwsze 6 miesięcy firmy ulga na start (bez składek społecznych), potem 24 miesiące preferencyjnego ZUS. Przepis: Prawo przedsiębiorców, art. 18.",
+          "Płacisz samodzielnie, przelewem na swój rachunek składkowy w ZUS, do 20. dnia następnego miesiąca. Gdy w Założeniach są zaznaczone: przez pierwsze 6 miesięcy firmy ulga na start (bez składek społecznych), potem 24 miesiące preferencyjnego ZUS. Przepis: Prawo przedsiębiorców, art. 18.",
       };
     case "zdrowotna":
       return {
         name: "Składka zdrowotna",
         short: HEALTH_SHORT[form],
         detail:
-          "Płacisz sam do ZUS do 20. dnia następnego miesiąca. Raz w roku rozliczasz ją w deklaracji za kwiecień (do 20 maja) - dopłata albo zwrot są tu już wliczone.",
+          "Płacisz samodzielnie do ZUS do 20. dnia następnego miesiąca. Raz w roku rozliczasz ją w deklaracji za kwiecień (do 20 maja) - dopłata albo zwrot są tu już wliczone.",
       };
     case "pit":
       return {
         name: "Podatek PIT",
         short: PIT_SHORT[form],
         detail:
-          "Zaliczkę wpłacasz sam na mikrorachunek podatkowy do 20. dnia następnego miesiąca. Zeznanie roczne (PIT-36, PIT-36L albo PIT-28) składasz do 30 kwietnia - dopłata albo zwrot są tu już wliczone.",
+          "Zaliczkę wpłacasz samodzielnie na mikrorachunek podatkowy do 20. dnia następnego miesiąca. Zeznanie roczne (PIT-36, PIT-36L albo PIT-28) składasz do 30 kwietnia - dopłata albo zwrot są tu już wliczone.",
       };
     case "netto":
       return {

@@ -59,7 +59,9 @@ export default function ProfitChart({ data, b2bRate, b2bNeeded, formChosen }: Pr
   if (points.length < 2) return null;
 
   const diffs = points.map((p) => p.diff);
-  const yStep = niceStep(Math.max(...diffs, 0) - Math.min(...diffs, 0), 5);
+  // The ticks are round in the currency shown (euro, dollars), not in złoty (audit of functions, point 3 a).
+  const unit = m.rate?.mid ?? 1;
+  const yStep = niceStep((Math.max(...diffs, 0) - Math.min(...diffs, 0)) / unit, 5) * unit;
   const yMin = Math.floor(Math.min(...diffs, 0) / yStep) * yStep;
   const yMax = Math.ceil(Math.max(...diffs, 0) / yStep) * yStep || yStep;
   const span = width - LEFT - RIGHT;
@@ -68,8 +70,8 @@ export default function ProfitChart({ data, b2bRate, b2bNeeded, formChosen }: Pr
   const zeroY = y(0);
 
   const xStep = (() => {
-    for (const zl of [1_000, 2_000, 5_000, 10_000, 20_000, 50_000]) if ((span / (to - from)) * zl * 100 >= 72) return zl * 100;
-    return 10_000_000;
+    for (const zl of [1_000, 2_000, 5_000, 10_000, 20_000, 50_000]) if ((span / (to - from)) * zl * 100 * unit >= 72) return zl * 100 * unit;
+    return 10_000_000 * unit;
   })();
   const xTicks: Money[] = [];
   for (let r = Math.ceil(from / xStep) * xStep; r <= to; r += xStep) xTicks.push(r);

@@ -28,12 +28,23 @@ pub struct AiError {
     /// "source", "vault", "format", "other".
     pub kind: &'static str,
     pub message: String,
+    /// Tokens already used by the rounds before the error - paid for, so the page counts them.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub spent: Option<Box<Answer>>,
 }
 
 impl AiError {
     pub fn new(kind: &'static str, message: impl Into<String>) -> Self {
         let message: String = message.into();
-        Self { kind, message: message.chars().take(500).collect() }
+        Self { kind, message: message.chars().take(500).collect(), spent: None }
+    }
+
+    /// The error with what the earlier rounds used, when they used anything.
+    fn with_spent(mut self, answer: &Answer) -> Self {
+        if answer.input + answer.output + answer.cache_read + answer.cache_write + answer.searches > 0 {
+            self.spent = Some(Box::new(Answer { text: String::new(), ..answer.clone() }));
+        }
+        self
     }
 }
 
@@ -152,8 +163,16 @@ pub async fn ai_ask(system: String, question: String) -> Result<Answer, AiError>
     let key = secrets::get()?.ok_or_else(|| AiError::new("nokey", "no API key"))?;
     // Web search and reading acts take time - minutes, not seconds.
     let http = client(Duration::from_secs(300), false)?;
-    let mut messages = vec![json!({ "role": "user", "content": question })];
     let mut answer = Answer::default();
+    match rounds(&http, &key, &system, question, &mut answer).await {
+        Ok(()) => Ok(answer),
+        // A later round failing does not undo the tokens of the earlier ones.
+        Err(e) => Err(e.with_spent(&answer)),
+    }
+}
+
+async fn rounds(http: &Client, key: &str, system: &str, question: String, answer: &mut Answer) -> Result<(), AiError> {
+    let mut messages = vec![json!({ "role": "user", "content": question })];
     let mut text = Vec::new();
     for _ in 0..MAX_ROUNDS {
         let body = json!({
@@ -171,7 +190,7 @@ pub async fn ai_ask(system: String, question: String) -> Result<Answer, AiError>
         });
         let resp = http
             .post(API_URL)
-            .header("x-api-key", &key)
+            .header("x-api-key", key)
             .header("anthropic-version", "2026-10-21")
             .header("anthropic-beta", "server-side-fallback-2026-07-01")
             .json(&body)
@@ -185,7 +204,7 @@ pub async fn ai_ask(system: String, question: String) -> Result<Answer, AiError>
             return Err(api_error(status, &raw));
         }
         let v: Value = serde_json::from_str(&raw).map_err(|e| AiError::new("other", format!("unexpected answer: {e}")))?;
-        add_usage(&mut answer, v.get("usage"));
+        add_usage(answer, v.get("usage"));
         if let Some(model) = v.get("model").and_then(Value::as_str) {
             answer.model = model.chars().take(120).collect();
         }
@@ -199,7 +218,7 @@ pub async fn ai_ask(system: String, question: String) -> Result<Answer, AiError>
         messages.push(json!({ "role": "assistant", "content": content }));
     }
     answer.text = text.join("\n");
-    Ok(answer)
+    Ok(())
 }
 
 /// Official sources only (assumption A4): the Journal of Laws, Monitor Polski, ISAP, the Sejm,
@@ -291,5 +310,17 @@ mod tests {
         add_usage(&mut a, Some(&u));
         add_usage(&mut a, Some(&json!({ "input_tokens": 1, "output_tokens": -4 })));
         assert_eq!((a.input, a.output, a.cache_read, a.cache_write, a.searches), (101, 50, 10, 5, 3));
+    }
+
+    #[test]
+    fn an_error_after_a_round_carries_its_tokens() {
+        let none = AiError::new("offline", "x").with_spent(&Answer::default());
+        assert_eq!(none.spent, None);
+        let used = Answer { text: "part".into(), model: "m".into(), input: 10, output: 2, ..Answer::default() };
+        let e = AiError::new("offline", "x").with_spent(&used);
+        let spent = e.spent.expect("tokens of the first round");
+        assert_eq!((spent.input, spent.output, spent.model.as_str(), spent.text.as_str()), (10, 2, "m", ""));
+        let json = serde_json::to_value(AiError::new("key", "bad")).unwrap();
+        assert!(json.get("spent").is_none());
     }
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { newestCheck, parseRatesFile, type RatesFile } from "../calc/rates";
 import { RATES_FILES } from "../ui/rules";
+import { withBill } from "../testing/withBill";
 import {
   applyAll,
   changeId,
@@ -180,10 +181,11 @@ describe("applying", () => {
   });
 
   it("a signed pending number becomes the value and stops being pending", () => {
-    const scale = files.find((f) => f.year === 2027)!.items.pitScale;
+    const billFiles = files.map((f) => (f.year === 2027 ? withBill(f) : f));
+    const scale = billFiles.find((f) => f.year === 2027)!.items.pitScale;
     expect(scale.pending).toBeDefined();
     const change: ValueChange = { ...minWage, key: "pitScale", value: scale.pending!.value, quote: "q" };
-    const item = year(apply([{ change, day }]), 2027).items.pitScale;
+    const item = year(applyAll(billFiles, [{ change, day }], newestCheck, parseRatesFile), 2027).items.pitScale;
     expect(item.value).toEqual(scale.pending!.value);
     expect(item.pending).toBeUndefined();
     // A pending proposal keeps the value in force.

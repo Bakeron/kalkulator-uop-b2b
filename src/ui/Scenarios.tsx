@@ -44,7 +44,7 @@ export default function Scenarios({ saved, onSave, onLoad, onDelete, onUndoDelet
       await navigator.clipboard.writeText(url);
       setStatus({ text: "Link skopiowany - otwiera kalkulator w przeglądarce z tymi samymi danymi. Kwoty są w samym linku, nie na serwerze." });
     } catch {
-      setStatus({ text: "Nie udało się skopiować - zaznacz link i skopiuj go sam:", link: url });
+      setStatus({ text: "Nie udało się skopiować - zaznacz link i skopiuj:", link: url });
     }
   };
 
@@ -52,7 +52,8 @@ export default function Scenarios({ saved, onSave, onLoad, onDelete, onUndoDelet
     setPdfBusy(true);
     try {
       await onPdf();
-      setStatus({ text: "PDF gotowy - jest w pobranych plikach." });
+      // The browser or the app saves it - whether it was saved cannot be seen from here.
+      setStatus({ text: "PDF przygotowany - przeglądarka zapisze go w pobranych plikach albo zapyta, gdzie." });
     } catch {
       setStatus({ text: "Nie udało się zrobić PDF - spróbuj jeszcze raz." });
     } finally {
@@ -69,7 +70,15 @@ export default function Scenarios({ saved, onSave, onLoad, onDelete, onUndoDelet
     const replaced = saved.some((s) => s.name.toLocaleLowerCase("pl") === clean.toLocaleLowerCase("pl"));
     onSave(clean);
     setName("");
-    setStatus({ text: replaced ? `Zapisano „${clean}” w miejsce poprzedniego o tej nazwie.` : `Zapisano „${clean}”.` });
+    // Past the limit the oldest one goes - said aloud, not quietly (audit of functions, point 10 b).
+    const dropped = !replaced && saved.length >= SAVED_MAX ? saved[saved.length - 1] : undefined;
+    setStatus({
+      text: replaced
+        ? `Zapisano „${clean}” w miejsce poprzedniego o tej nazwie.`
+        : dropped
+          ? `Zapisano „${clean}”. Najstarszy scenariusz „${dropped.name}” usunięty (najwyżej ${SAVED_MAX}).`
+          : `Zapisano „${clean}”.`,
+    });
   };
 
   return (

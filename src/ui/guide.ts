@@ -189,7 +189,7 @@ export function knowledge(r: Rates): Chapter[] {
             a: `Tylko z dobrowolną składką (${pc(r.sickness)}), po ${r.voluntarySicknessWaitDays} dniach jej płacenia.`,
             vs: {
               uop: "Tak - składka jest w pensji",
-              b2b: "Tylko gdy sam płacisz chorobową",
+              b2b: "Tylko gdy płacisz dobrowolną chorobową",
             },
           },
           body: [
@@ -326,7 +326,7 @@ export function knowledge(r: Rates): Chapter[] {
             a: "ZUS i zaliczka PIT do 20., VAT do 25. dnia następnego miesiąca.",
             vs: {
               uop: "Wszystko płaci pracodawca",
-              b2b: "Płacisz sam - spóźnienie to odsetki",
+              b2b: "Płacisz samodzielnie - spóźnienie to odsetki",
             },
             terms: true,
           },

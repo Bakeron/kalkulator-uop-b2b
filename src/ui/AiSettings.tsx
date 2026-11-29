@@ -83,7 +83,7 @@ export default function AiSettings({ app, hint, onHint, vaultError, spending, on
             <dt>Dokładność</dt>
             <dd>
               Dobrze czyta polskie ustawy i obwieszczenia, ale może się pomylić albo wziąć nieurzędową stronę. Dlatego każda propozycja ma cytat, który
-              aplikacja sama szuka w źródle; gdy go nie znajdzie, propozycja dostaje „Sprawdź sam” i nie da się jej zastosować bez Twojego potwierdzenia.
+              aplikacja sama szuka w źródle; gdy go nie znajdzie, propozycja dostaje „Sprawdź w źródle” i nie da się jej zastosować bez Twojego potwierdzenia.
             </dd>
           </div>
           <div>
@@ -164,7 +164,7 @@ export default function AiSettings({ app, hint, onHint, vaultError, spending, on
                   if (/^\d{4}-\d{2}-\d{2}$/.test(v)) change({ ...spending, topUpDay: v > localDay(today) ? localDay(today) : v });
                 }}
               />
-              <span className="set-note">Wydatki liczę od tego dnia (włącznie).</span>
+              <span className="set-note">Wydatki liczą się od tego dnia (włącznie).</span>
             </label>
           )}
         </Reveal>
@@ -187,7 +187,7 @@ export default function AiSettings({ app, hint, onHint, vaultError, spending, on
         </Reveal>
         <p className="set-note">
           Aplikacja liczy to sama z tokenów i cennika Claude, więc to szacunek - dokładne saldo jest w konsoli Claude, w „Billing”.
-          {usdRate ? ` Złote po kursie NBP z ${dateShort(usdRate.date)}.` : " Złote pokażę po pobraniu kursu NBP (Dane → Odśwież)."}
+          {usdRate ? ` Złote po kursie NBP z ${dateShort(usdRate.date)}.` : " Złote pojawią się po pobraniu kursu NBP (Dane → Odśwież)."}
         </p>
       </section>
     </div>

@@ -6,10 +6,11 @@
  */
 import type { TaxForm } from "../calc/b2b";
 import type { Money } from "../calc/money";
+import type { EmployerView } from "../calc/compare";
 import type { CombinedYear } from "../calc/multi";
 import type { ResultMoney } from "./currency";
-import { MONTHS, plural } from "./format";
-import { b2bBreakdown, monthRows, uopBreakdown, type Breakdown, type Part } from "./model";
+import { MONTHS } from "./format";
+import { b2bBreakdown, monthRows, monthWhy, uopBreakdown, type Breakdown, type Part } from "./model";
 
 /** One table: the header, the rows, the rows under a line (sums); the first column is text, the rest are numbers. */
 export interface PdfTable {
@@ -25,8 +26,12 @@ export interface PdfReport {
   /** "Stan na 24.11.2026 · przepisy na 2026 rok, stawki sprawdzone 20.11.2026". */
   meta: string;
   answer: string[];
+  /** "Uwagi do wyniku" - the warnings of the calculation, as on the screen. */
+  warnings: string[];
   offers: PdfTable;
   breakdowns: { title: string; table: PdfTable; note: string | null }[];
+  /** "Ile kosztujesz firmę" - `null` without the numbers. */
+  employer: PdfTable | null;
   months: PdfTable;
   assumptions: string[];
   notes: string[];
@@ -65,13 +70,21 @@ export interface ReportInput {
   answer: string[];
   uopGross: Money;
   b2bRate: Money;
+  /** The B2B rate in its own unit when it is not a month (a day, an hour). */
+  b2bUnit?: { label: string; amount: Money } | null;
+  /** What the person costs the company (calc/compare.ts `employerView`). */
+  employer?: EmployerView;
   /** The amount computed from the other one (plan A26), `null` when both were typed. */
   derived?: "uop" | "b2b" | null;
   uop: CombinedYear;
   b2b: CombinedYear;
   b2bTitle: string;
+  /** Only UoP known and no B2B rate is enough - the B2B numbers would be of the old rate. */
+  impossible?: boolean;
   form: TaxForm;
   assumptions: string[];
+  /** The warnings of the calculation in words (ui/warnings.ts). */
+  warnings?: string[];
   money: ResultMoney;
   rateNote: string | null;
   link: string;
@@ -88,42 +101,60 @@ export function reportOf(i: ReportInput): PdfReport {
   const rows = monthRows(i.uop, i.b2b);
   const uopReturn = i.uop.netYear - rows.reduce((a, r) => a + r.uopNet, 0);
   const b2bReturn = i.b2b.netYear - rows.reduce((a, r) => a + r.b2bNet, 0);
-  const days = (n: number, what: string) => `${what} ${n} ${plural(n, "dzień", "dni", "dni")}`;
   const uopB = uopBreakdown(i.uop);
   const b2bB = b2bBreakdown(i.b2b);
   return {
     title: "Umowa o pracę czy B2B - porównanie",
     meta: `Stan na ${day} · przepisy na ${i.year} rok · stawki sprawdzone ${Number(cd)}.${cm}.${cy}`,
     answer: i.answer,
+    warnings: i.warnings ?? [],
     offers: {
       head: ["Oferta", "Kwota"],
       rows: [
         [`Umowa o pracę - brutto miesięcznie${i.derived === "uop" ? " (wyliczone)" : ""}`, m.whole(i.uopGross)],
-        [`B2B - netto na fakturze miesięcznie (bez VAT)${i.derived === "b2b" ? " (wyliczone)" : ""}`, m.whole(i.b2bRate)],
+        ...(i.b2bUnit && !i.impossible ? [[`B2B - netto na fakturze ${i.b2bUnit.label} (bez VAT)${i.derived === "b2b" ? " (wyliczone)" : ""}`, m.whole(i.b2bUnit.amount)]] : []),
+        [`B2B - netto na fakturze ${i.b2bUnit ? "w przeciętnym miesiącu" : "miesięcznie"} (bez VAT)${i.derived === "b2b" ? " (wyliczone)" : ""}`, i.impossible ? "żadna nie wystarczy" : m.whole(i.b2bRate)],
       ],
       foot: [],
       widths: [0.7, 0.3],
     },
     breakdowns: [
       { title: "Umowa o pracę", table: breakdownTable(uopB, `Brutto średnio${i.sickPercent ? ` (za chorobę ${i.sickPercent}%)` : ""}`, null, m), note: null },
-      {
-        title: i.b2bTitle,
-        table: breakdownTable(b2bB, "Faktury średnio (bez urlopu i choroby)", i.form, m),
-        note: b2bB.vat > 0 ? `Do tego VAT ${m.whole(b2bB.vat)} miesięcznie - przechodzi przez konto firmy do urzędu, to nie Twoje pieniądze.` : null,
-      },
+      ...(i.impossible
+        ? []
+        : [
+            {
+              title: i.b2bTitle,
+              table: breakdownTable(b2bB, "Faktury średnio (bez urlopu i choroby)", i.form, m),
+              note: b2bB.vat > 0 ? `Do tego VAT ${m.whole(b2bB.vat)} miesięcznie - przechodzi przez konto firmy do urzędu, to nie Twoje pieniądze.` : null,
+            },
+          ]),
     ],
+    employer:
+      i.employer && !i.impossible
+      ? {
+          head: ["Koszt dla firmy", "Umowa o pracę", "B2B"],
+          rows: [
+            ["W roku (pensja ze składkami pracodawcy i PPK; faktury bez VAT)", m.whole(i.employer.uopYear), m.whole(i.employer.b2bYear)],
+            ["Średnio w miesiącu", m.whole(Math.round(i.employer.uopYear / 12)), m.whole(Math.round(i.employer.b2bYear / 12))],
+            ["Za dzień pracy", m.whole(i.employer.uopPerWorkedDay), m.whole(i.employer.b2bPerWorkedDay)],
+          ],
+          foot: [],
+          widths: [0.56, 0.22, 0.22],
+        }
+      : null,
     months: {
       head: ["Miesiąc", "Umowa o pracę", "B2B", "B2B różnica", "Dlaczego inaczej"],
       rows: rows.map((r) => [
         MONTHS[r.month]!,
         m.whole(r.uopNet),
-        m.whole(r.b2bNet),
-        signed(m, r.b2bNet - r.uopNet),
-        [r.vacation > 0 && days(r.vacation, "urlop"), r.sick > 0 && days(r.sick, "choroba")].filter(Boolean).join(", "),
+        i.impossible ? "-" : m.whole(r.b2bNet),
+        i.impossible ? "-" : signed(m, r.b2bNet - r.uopNet),
+        monthWhy(r),
       ]),
       foot: [
-        ["Rozliczenie roczne", signed(m, uopReturn), signed(m, b2bReturn), signed(m, b2bReturn - uopReturn), "zwrot (+) albo dopłata (-) wiosną"],
-        ["Razem w roku", m.whole(i.uop.netYear), m.whole(i.b2b.netYear), signed(m, i.b2b.netYear - i.uop.netYear), ""],
+        ["Rozliczenie roczne", signed(m, uopReturn), i.impossible ? "-" : signed(m, b2bReturn), i.impossible ? "-" : signed(m, b2bReturn - uopReturn), "zwrot (+) albo dopłata (-) wiosną"],
+        ["Razem w roku", m.whole(i.uop.netYear), i.impossible ? "-" : m.whole(i.b2b.netYear), i.impossible ? "-" : signed(m, i.b2b.netYear - i.uop.netYear), ""],
       ],
       widths: [0.19, 0.17, 0.15, 0.15, 0.34],
     },
@@ -162,6 +193,11 @@ export async function pdfBytes(report: PdfReport, fonts: { regular: ArrayBuffer 
   const regular = await doc.embedFont(fonts.regular, { subset: true });
   const bold = await doc.embedFont(fonts.bold, { subset: true });
   type Font = typeof regular;
+  // Signs the font does not have (audit of functions, point 9 a): arrows in plain signs, the rest
+  // (emoji) left out - a missing glyph would print as an empty box.
+  const known = new Set([...regular.getCharacterSet(), ...bold.getCharacterSet()]);
+  const PLAIN: Record<string, string> = { "→": "->", "←": "<-", "↔": "<->", "…": "..." };
+  const printable = (text: string) => [...text].map((ch) => (known.has(ch.codePointAt(0)!) || /\s/.test(ch) ? ch : (PLAIN[ch] ?? ""))).join("");
   const ink = rgb(INK.r, INK.g, INK.b);
   const grey = rgb(GREY.r, GREY.g, GREY.b);
 
@@ -175,12 +211,28 @@ export async function pdfBytes(report: PdfReport, fonts: { regular: ArrayBuffer 
     y = PAGE.h - PAGE.margin;
   };
 
+  /** A word wider than the column cut into pieces that fit (a long name without spaces). */
+  const pieces = (word: string, font: Font, size: number, max: number): string[] => {
+    if (font.widthOfTextAtSize(word, size) <= max) return [word];
+    const out: string[] = [];
+    let part = "";
+    for (const ch of word) {
+      if (part && font.widthOfTextAtSize(part + ch, size) > max) {
+        out.push(part);
+        part = "";
+      }
+      part += ch;
+    }
+    return part ? [...out, part] : out;
+  };
+
   /** Lines of `text` that fit in `max` points. */
-  const wrap = (text: string, font: Font, size: number, max: number): string[] => {
+  const wrap = (raw: string, font: Font, size: number, max: number): string[] => {
+    const text = printable(raw);
     const out: string[] = [];
     let line = "";
     // Split at ordinary spaces only - the no-break space inside "12 000 zł" keeps the amount whole.
-    for (const word of text.replace(/ /g, " ").split(/[ \t\n]+/).filter(Boolean)) {
+    for (const word of text.replace(/ /g, " ").split(/[ \t\n]+/).filter(Boolean).flatMap((w) => pieces(w, font, size, max))) {
       const next = line ? `${line} ${word}` : word;
       if (font.widthOfTextAtSize(next, size) <= max || !line) line = next;
       else {
@@ -256,11 +308,21 @@ export async function pdfBytes(report: PdfReport, fonts: { regular: ArrayBuffer 
   y -= 6;
   table(report.offers);
 
+  if (report.warnings.length) {
+    heading("Uwagi do wyniku");
+    report.warnings.forEach((w, k) => para(`${k + 1}. ${w}`, { gap: 3 }));
+  }
+
   heading("Skąd te kwoty");
   for (const b of report.breakdowns) {
     para(b.title, { font: bold, size: 11, gap: 2 });
     table(b.table);
     if (b.note) para(b.note, { size: 9.5, color: grey, gap: 8 });
+  }
+
+  if (report.employer) {
+    heading("Ile kosztujesz firmę");
+    table(report.employer);
   }
 
   const monthsHeight = tableHeight(report.months);

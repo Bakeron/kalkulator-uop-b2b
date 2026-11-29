@@ -83,6 +83,22 @@ describe("pdfBytes", () => {
     expect(doc.getTitle()).toBe(rep.title);
   });
 
+  it("a long name without spaces and signs outside the font do not break the page (audit of functions, point 9 a)", async () => {
+    const rep = reportOf(input({ assumptions: [`Koszty firmy: ${"Bardzodlugakategoriakosztu".repeat(12)} → leasing \u{1F697} 1 500 zł.`] }));
+    const bytes = await pdfBytes(rep, { regular: font("Regular"), bold: font("Bold") });
+    const doc = await PDFDocument.load(bytes);
+    expect(doc.getPageCount()).toBeGreaterThan(0);
+  });
+
+  it("the notes of the result and the company's cost go into the report", () => {
+    const rep = reportOf(input({ warnings: ["Uwaga pierwsza.", "Uwaga druga."] }));
+    expect(rep.warnings).toEqual(["Uwaga pierwsza.", "Uwaga druga."]);
+    const none = reportOf(input({ impossible: true }));
+    expect(none.breakdowns).toHaveLength(1);
+    expect(none.offers.rows[1]![1]).toBe("żadna nie wystarczy");
+    expect(none.months.rows.every((r) => r[2] === "-")).toBe(true);
+  });
+
   it("names the file with the date", () => {
     expect(pdfName(new Date(2026, 0, 5))).toBe("porownanie-uop-b2b-2026-01-05.pdf");
   });

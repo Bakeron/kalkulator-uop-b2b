@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { defaultScenario } from "./model";
-import { fromLink, linkHash, normalizeScenario, SAVED_MAX, shareLink, withSaved } from "./saved";
+import { fromLink, linkBroken, linkHash, normalizeScenario, rulesFromLink, rulesInLink, SAVED_MAX, shareLink, withSaved } from "./saved";
 
 describe("normalizeScenario", () => {
   it("keeps a valid scenario as it is", () => {
@@ -118,5 +118,36 @@ describe("withSaved", () => {
     for (let i = 1; i <= SAVED_MAX + 2; i++) list = withSaved(list, String(i), defaultScenario(), now);
     expect(list).toHaveLength(SAVED_MAX);
     expect(list[0]!.name).toBe(String(SAVED_MAX + 2));
+  });
+});
+
+describe("links - audit of functions 29.11.2026, point 6 a", () => {
+  it("tells a broken link from an address without settings", () => {
+    expect(linkBroken("#s=%%%")).toBe(true);
+    expect(linkBroken("#s=abc")).toBe(true);
+    expect(linkBroken(linkHash(defaultScenario(), "dzis"))).toBe(false);
+    expect(linkBroken("")).toBe(false);
+    expect(linkBroken("#zrodla")).toBe(false);
+  });
+
+  it("carries the year of the rules, not 'next', and still reads the old keys", () => {
+    const in2026 = [
+      { key: "dzis", year: 2026, variant: "pewne" },
+      { key: "nastepny", year: 2027, variant: "pewne" },
+    ];
+    const in2027 = [{ key: "dzis", year: 2027, variant: "pewne" }];
+    expect(rulesInLink(in2026[0]!)).toBe("dzis");
+    expect(rulesInLink(in2026[1]!)).toBe("2027-pewne");
+    // A link made in 2026 for the 2027 rules, opened in 2027: today's rules, not 2028.
+    expect(rulesFromLink("2027-pewne", in2027)?.key).toBe("dzis");
+    expect(rulesFromLink("nastepny", in2026)?.key).toBe("nastepny");
+    expect(rulesFromLink("2031-pewne", in2026)).toBeNull();
+    expect(rulesFromLink(null, in2026)).toBeNull();
+  });
+
+  it("the unit of the B2B rate travels in the link", () => {
+    const s = { ...defaultScenario(), rateKind: "godzinowa" as const, hoursPerDay: 6 };
+    expect(fromLink(linkHash(s, "dzis"))?.scenario).toMatchObject({ rateKind: "godzinowa", hoursPerDay: 6 });
+    expect(normalizeScenario({ rateKind: "roczna", hoursPerDay: 99 })).toMatchObject({ rateKind: "miesieczna", hoursPerDay: 8 });
   });
 });

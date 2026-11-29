@@ -6,7 +6,7 @@
 import type { MouseEvent } from "react";
 import type { Rates } from "../calc/rates";
 import { knowledge, type Chapter, type Section } from "./guide";
-import { motionReduced } from "./motion";
+import { scrollWithin } from "./scroll";
 import TermsRuler from "./TermsRuler";
 import More from "./More";
 
@@ -15,8 +15,7 @@ function jump(e: MouseEvent<HTMLAnchorElement>, id: string) {
   e.preventDefault();
   const title = document.getElementById(`know-${id}-title`);
   if (!title) return;
-  const still = motionReduced();
-  title.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" });
+  scrollWithin(title, "start");
   title.focus({ preventScroll: true });
 }
 

@@ -63,6 +63,8 @@ export function normalizeScenario(raw: unknown): Scenario {
     known: oneOf(r.known, KNOWN, d.known),
     uopGross: money(r.uopGross, d.uopGross),
     b2bRate: money(r.b2bRate, d.b2bRate),
+    rateKind: oneOf(r.rateKind, ["miesieczna", "dzienna", "godzinowa"] as const, d.rateKind),
+    hoursPerDay: int(r.hoursPerDay, 1, 24, d.hoursPerDay),
     form: TAX_FORMS.includes(r.form as never) ? (r.form as Scenario["form"]) : null,
     vacationDays: oneOf(r.vacationDays, [20, 26] as const, d.vacationDays),
     sickDays: int(r.sickDays, 0, 60, d.sickDays),
@@ -229,6 +231,28 @@ export function fromLink(hash: string): { scenario: Scenario; rules: string | nu
   } catch {
     return null;
   }
+}
+
+/** The address carries settings ("#s=") that cannot be read - cut off or changed by hand. */
+export function linkBroken(hash: string): boolean {
+  if (!hash.startsWith("#")) return false;
+  return new URLSearchParams(hash.slice(1)).has("s") && fromLink(hash) === null;
+}
+
+/**
+ * The rules carried in a link: the year and the variant ("2027-pewne"), so a link made in 2026
+ * still means the 2027 rules when opened in 2027 (audit of functions, point 6 a). Older links
+ * carry the key of the option ("nastepny") - read as before.
+ */
+export function rulesInLink(choice: { key: string; year: number; variant: string }): string {
+  return choice.key === "dzis" ? "dzis" : `${choice.year}-${choice.variant}`;
+}
+
+export function rulesFromLink<T extends { key: string; year: number; variant: string }>(r: string | null, options: readonly T[]): T | null {
+  if (!r) return null;
+  const m = /^(\d{4})-(pewne|z-projektami)$/.exec(r);
+  if (m) return options.find((o) => o.year === Number(m[1]) && o.variant === m[2]) ?? null;
+  return options.find((o) => o.key === r) ?? null;
 }
 
 /** The defaults with the link's differences laid over them (arrays replaced whole). */

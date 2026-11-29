@@ -121,6 +121,10 @@ export function relevantActs(json: unknown, since: string): NewAct[] {
   return [...out.values()].sort((a, b) => (a.published < b.published ? 1 : -1));
 }
 
+/** One page of the act search, and how many pages at most (5 000 acts of each journal). */
+const ACT_LIMIT = 500;
+const ACT_PAGES = 10;
+
 /** "YYYY-MM-DD" `days` before `iso`. */
 function before(iso: string, days: number): string {
   const [y, m, d] = iso.split("-").map(Number);
@@ -133,10 +137,23 @@ function before(iso: string, days: number): string {
  */
 export async function fetchNewActs(since: string, fetcher: typeof fetch = fetch): Promise<NewAct[]> {
   const from = before(since, 90);
-  const pages = await Promise.all(
-    ["DU", "MP"].map((p) => getJson(`${ELI_API}/acts/search?publisher=${p}&dateFrom=${from}&limit=500`, fetcher)),
-  );
-  return pages.flatMap((p) => relevantActs(p, since)).sort((a, b) => (a.published < b.published ? 1 : -1));
+  // More than one page of 500 a few months after the check (audit of functions, point 10 e): the
+  // next pages too, up to ACT_PAGES of them.
+  const all = async (publisher: string) => {
+    const got: unknown[] = [];
+    for (let page = 0; page < ACT_PAGES; page++) {
+      const json = await getJson(`${ELI_API}/acts/search?publisher=${publisher}&dateFrom=${from}&limit=${ACT_LIMIT}&offset=${page * ACT_LIMIT}`, fetcher);
+      got.push(json);
+      const items = (json as { items?: unknown })?.items;
+      const total = (json as { totalCount?: unknown })?.totalCount;
+      const seen = (page + 1) * ACT_LIMIT;
+      if (!Array.isArray(items) || items.length < ACT_LIMIT || (typeof total === "number" && seen >= total)) break;
+    }
+    return got;
+  };
+  const pages = (await Promise.all(["DU", "MP"].map(all))).flat();
+  const acts = new Map(pages.flatMap((p) => relevantActs(p, since)).map((a) => [a.eli, a]));
+  return [...acts.values()].sort((a, b) => (a.published < b.published ? 1 : -1));
 }
 
 // NBP exchange rates

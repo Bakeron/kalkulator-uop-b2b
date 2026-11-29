@@ -3,7 +3,7 @@ import rates2026 from "../rates/2026.json";
 import rates2027 from "../rates/2027.json";
 import { newestCheck, parseRatesFile, type RatesFile } from "../calc/rates";
 import { fromForeign, rateNote, resultMoney, toForeign } from "./currency";
-import { fetchFx, fetchRatesFiles, mergeFiles, parseNbp, relevantActs } from "./refresh";
+import { fetchFx, fetchNewActs, fetchRatesFiles, mergeFiles, parseNbp, relevantActs } from "./refresh";
 
 const f26 = rates2026 as RatesFile;
 const f27 = rates2027 as RatesFile;
@@ -172,5 +172,28 @@ describe("currency of the results", () => {
   it("says the rate and its date", () => {
     expect(rateNote(resultMoney("EUR", rate))).toBe("Przeliczone ze złotych po średnim kursie NBP z 24.11.2026 (1 € = 4,2500 zł).");
     expect(rateNote(resultMoney("PLN", rate))).toBeNull();
+  });
+});
+
+describe("fetchNewActs - more than one page (audit of functions 29.11.2026, point 10 e)", () => {
+  const act = (pub: string, pos: number) => ({ ELI: `${pub}/2026/${pos}`, promulgation: "2026-12-01", title: "Ustawa o zmianie ustawy o systemie ubezpieczeń społecznych", keywords: [] });
+  const page = (pub: string, from: number, n: number, total: number) => ({ items: Array.from({ length: n }, (_, k) => act(pub, from + k)), totalCount: total });
+
+  it("asks for the next page while the page is full, and stops at the total", async () => {
+    const asked: string[] = [];
+    const answers: Record<string, unknown> = {
+      "publisher=DU&dateFrom=2026-08-26&limit=500&offset=0": page("DU", 1, 500, 620),
+      "publisher=DU&dateFrom=2026-08-26&limit=500&offset=500": page("DU", 501, 120, 620),
+      "publisher=MP&dateFrom=2026-08-26&limit=500&offset=0": page("MP", 1, 3, 3),
+    };
+    const fetcher = (async (url: string) => {
+      asked.push(url);
+      const hit = Object.keys(answers).find((k) => url.includes(k));
+      return new Response(JSON.stringify(hit ? answers[hit] : { items: [] }), { status: 200 });
+    }) as typeof fetch;
+    const acts = await fetchNewActs("2026-11-24", fetcher);
+    expect(acts.filter((a) => a.eli.startsWith("DU"))).toHaveLength(620);
+    expect(acts.filter((a) => a.eli.startsWith("MP"))).toHaveLength(3);
+    expect(asked.filter((u) => u.includes("publisher=DU"))).toHaveLength(2);
   });
 });

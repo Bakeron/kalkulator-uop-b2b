@@ -74,10 +74,10 @@ function Proposal({ checked, files, onApply, onSkip }: { checked: Checked; files
       <Reveal show={verdict === "check"}>{() => (
         <div className="ai__check">
           <p>
-            <strong>Sprawdź sam:</strong> {reasons.join("; ")}.
+            <strong>Sprawdź w źródle:</strong> {reasons.join("; ")}.
           </p>
           <label>
-            <input type="checkbox" checked={sure} onChange={(e) => setSure(e.target.checked)} /> Sprawdziłem w źródle - liczba się zgadza
+            <input type="checkbox" checked={sure} onChange={(e) => setSure(e.target.checked)} /> Sprawdzone w źródle - liczba się zgadza
           </label>
         </div>
       )}</Reveal>
@@ -124,7 +124,14 @@ export default function AiCheck({ files, acts, applied, usdRate, hint, spending,
       setChecked(read.changes.map((c) => verify(c, pages.get(c.url) ?? null)));
       setAnswer(read);
     } catch (e) {
-      setError(errorText(e as AiError));
+      const err = e as AiError;
+      // A request that failed after using tokens is paid for too (audit of functions, point 10 d).
+      if (err.spent) {
+        const next = record(spendingNow.current, costUsd(err.spent), new Date());
+        onSpending(next);
+        saveSpending(next);
+      }
+      setError(errorText(err));
     } finally {
       setBusy(null);
     }
