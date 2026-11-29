@@ -172,7 +172,10 @@ async function motionCheck() {
       if (!moved) found.push(`ruch: „${what}” zmienia się od razu, bez animacji`);
     };
     const skip = page.getByRole("button", { name: "Pomiń" });
+    // The first steps open a moment after the page - on a slow machine (CI) later than the check.
+    await skip.waitFor({ timeout: 5000 }).catch(() => {});
     if (await skip.isVisible()) await skip.click();
+    await page.waitForFunction(() => !document.querySelector(".steps__note"), null, { timeout: 3000 }).catch(() => {});
     // A tab only fades (plan A32, A42, B8 a): for 400 ms after the click nothing may move -
     // no transform, translate or place changes, also not the line under the chosen tab.
     const onlyFades = async (what, act) => {
@@ -227,7 +230,7 @@ async function motionCheck() {
     }
     const known = (text) => page.locator(".known label", { hasText: text });
     await moves("znam: tylko UoP", () => known("tylko UoP").click());
-    await moves("wpisz sam", () => page.getByRole("button", { name: "Wpisz sam" }).click());
+    await moves("wpisz kwotę", () => page.getByRole("button", { name: "Wpisz kwotę" }).click());
     await moves("znam: tylko B2B", () => known("tylko B2B").click());
     await moves("znam: obie kwoty", () => known("obie kwoty").click());
     const others = page.locator(".assume__sentence", { hasText: "Inne umowy" });
@@ -332,7 +335,10 @@ async function phoneCheck() {
       if (!moved) found.push(`telefon: „${what}” zmienia się od razu, bez animacji`);
     };
     const skip = page.getByRole("button", { name: "Pomiń" });
+    // The first steps open a moment after the page - on a slow machine (CI) later than the check.
+    await skip.waitFor({ timeout: 5000 }).catch(() => {});
     if (await skip.isVisible()) await skip.click();
+    await page.waitForFunction(() => !document.querySelector(".steps__note"), null, { timeout: 3000 }).catch(() => {});
     for (const tab of tabsAt(360).slice(1)) await moves(`ekran ${tab}`, () => page.locator(".nav").getByRole("tab", { name: tab, exact: true }).click());
     // A tab changes its view halfway through the fade (ui/fade.ts) - the checks wait for its end.
     const faded = () => page.waitForFunction(() => !document.querySelector("[data-fade]"), null, { timeout: 3000 });
@@ -373,7 +379,10 @@ async function headerCheck(width) {
     await page.goto(url);
     await page.locator(".answer").first().waitFor();
     const skip = page.getByRole("button", { name: "Pomiń" });
+    // The first steps open a moment after the page - on a slow machine (CI) later than the check.
+    await skip.waitFor({ timeout: 5000 }).catch(() => {});
     if (await skip.isVisible()) await skip.click();
+    await page.waitForFunction(() => !document.querySelector(".steps__note"), null, { timeout: 3000 }).catch(() => {});
     const still = () =>
       page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running"), null, { timeout: 3000 }).catch(() => {});
     const buttons = page.locator(".top__actions > button, .top__actions > a");
@@ -440,7 +449,10 @@ async function hintWayCheck() {
     await page.goto(url);
     await page.locator(".answer").first().waitFor();
     const skip = page.getByRole("button", { name: "Pomiń" });
+    // The first steps open a moment after the page - on a slow machine (CI) later than the check.
+    await skip.waitFor({ timeout: 5000 }).catch(() => {});
     if (await skip.isVisible()) await skip.click();
+    await page.waitForFunction(() => !document.querySelector(".steps__note"), null, { timeout: 3000 }).catch(() => {});
     const hint = page.locator(".hint", { has: page.locator(".hint__more") }).first();
     const btn = hint.locator(".hint__btn");
     const tip = hint.locator(".hint__tip");
@@ -725,6 +737,9 @@ async function pointerCheck(theme) {
         await b.click();
         await page.waitForTimeout(300);
         await pass(`${where} - dymek „?” nr ${k + 1}`, { pinned: true });
+        // The pass above scrolls to every element - the "?" back in sight before its hint is measured.
+        await b.scrollIntoViewIfNeeded();
+        await page.waitForTimeout(100);
         // The open hint must fit in the window, or its text and "X" cannot be seen.
         const out = await page.evaluate(() => {
           const t = document.querySelector(".hint__tip:popover-open");
