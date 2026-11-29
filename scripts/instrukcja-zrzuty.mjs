@@ -1,8 +1,9 @@
 // Screenshots for the user guide (`public/instrukcja/index.html`, published with the demo): the
 // website demo with its default, made-up amounts, opened in Chrome by Playwright, with numbered
-// markers over the parts the guide talks about. Run after interface changes:
+// markers over the parts the guide talks about, plus two pictures for README.md in docs/ (no markers).
+// Run after interface changes:
 //   node scripts/instrukcja-zrzuty.mjs [part of a name]
-// Needs Google Chrome (another browser: CHROME_PATH=...). Writes public/instrukcja/zrzuty/*.png.
+// Needs Google Chrome (another browser: CHROME_PATH=...). Writes public/instrukcja/zrzuty/*.png and docs/readme-*.png.
 
 import { mkdirSync } from "node:fs";
 import { createServer } from "vite";
@@ -63,12 +64,26 @@ async function mark(page, items) {
 }
 
 const wait = (page, ms = 350) => page.waitForTimeout(ms);
-/** Scrolls so the part's top is near the top of the screen (under nothing - the page has no fixed bar on a PC). */
-const toTop = async (locator, offset = 16) => {
-  await locator.first().evaluate((el, o) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - o), offset);
+/** Brings the part to the top (or the middle) of the area that scrolls around it - the window itself never scrolls. */
+const toTop = async (locator, block = "start") => {
+  await locator.first().evaluate((el, b) => el.scrollIntoView({ block: b }), block);
   await locator.page().waitForTimeout(300);
 };
+/** The tabs of the screen ("Porównanie", "Rok", ...) and the parts of "Porównanie" ("Wynik", ...). */
 const tab = (p, name) => p.getByRole("tab", { name, exact: true });
+const part = async (p, name) => {
+  await tab(p, name).click();
+  await wait(p, 500);
+};
+/** The window "Ustawienia" opened on one of its parts. */
+const settings = async (p, name) => {
+  await p.getByRole("button", { name: "Ustawienia", exact: true }).click();
+  await wait(p, 500);
+  if (name) {
+    await p.locator("dialog[open]").getByRole("tab", { name, exact: true }).click();
+    await wait(p, 500);
+  }
+};
 
 /** Each screenshot on a fresh demo (first steps closed unless `steps`). */
 const SHOTS = [
@@ -81,15 +96,14 @@ const SHOTS = [
     name: "pc-ekran-glowny",
     run: async (p) =>
       mark(p, [
-        [p.locator(".side > .hinted").first(), 1],
-        [p.locator(".side > .hinted").nth(1), 2],
+        [p.locator(".amounts > .hinted").first(), 1],
+        [p.locator(".amounts > .hinted").nth(1), 2],
         [p.locator(".rules"), 3],
-        [p.locator(".tabs"), 4],
-        [p.locator("#answer"), 5],
-        [p.locator(".rule"), 6],
-        [p.locator(".assume__title"), 7],
-        [p.locator(".top fieldset").first(), 8],
-        [p.getByRole("button", { name: "Sprawdź przepisy z AI" }), 9],
+        [p.locator(".layout .tabs:not(.tabs--parts)"), 4],
+        [p.locator(".tabs--parts"), 5],
+        [p.locator("#answer"), 6],
+        [p.locator(".plate"), 7],
+        [p.locator(".top__actions"), 8],
       ]),
   },
   {
@@ -107,7 +121,7 @@ const SHOTS = [
     name: "pc-suwak",
     run: async (p) => {
       const rule = p.locator(".rule");
-      await toTop(p.locator("#answer"));
+      await toTop(rule, "center");
       await mark(p, [
         [rule.locator(".rule__value").first(), 1],
         [rule.locator(".rule__hair"), 2],
@@ -120,8 +134,8 @@ const SHOTS = [
   {
     name: "pc-skad-te-kwoty",
     run: async (p) => {
+      await part(p, "Skąd te kwoty");
       const dims = p.locator(".dims").first();
-      await toTop(p.getByRole("heading", { name: "Skąd te kwoty" }));
       const first = dims.locator("button").first();
       await first.click();
       await wait(p, 400);
@@ -135,7 +149,7 @@ const SHOTS = [
   {
     name: "pc-wykres-i-miesiace",
     run: async (p) => {
-      await toTop(p.getByRole("heading", { name: "Przy innej stawce B2B" }));
+      await part(p, "Przy innej stawce");
       await mark(p, [
         [p.locator(".profit__read"), 1],
         [p.locator(".profit svg").first(), 2],
@@ -146,11 +160,8 @@ const SHOTS = [
   {
     name: "pc-miesiac-po-miesiacu",
     run: async (p) => {
-      await toTop(p.getByRole("heading", { name: "Miesiąc po miesiącu" }));
-      await mark(p, [
-        [p.locator(".months table, .months").first(), 1],
-        [p.getByRole("heading", { name: "Co się zmieni i kiedy" }), 2],
-      ]);
+      await part(p, "Miesiąc po miesiącu");
+      await mark(p, [[p.locator(".months thead").first(), 1]]);
     },
   },
   {
@@ -170,19 +181,20 @@ const SHOTS = [
   {
     name: "pc-zapisz-i-udostepnij",
     run: async (p) => {
-      await toTop(p.locator(".scenarios"), 120);
+      await p.getByRole("button", { name: "Zapisz i udostępnij" }).click();
+      await wait(p, 600);
       await mark(p, [
-        [p.getByRole("button", { name: "Pobierz PDF" }), 1],
-        [p.getByRole("button", { name: "Kopiuj link" }), 2],
-        [p.getByRole("button", { name: "Zapisz", exact: true }), 3],
+        [p.getByRole("button", { name: "Zapisz i udostępnij" }), 1],
+        [p.getByRole("button", { name: "Pobierz PDF" }), 2],
+        [p.getByRole("button", { name: "Kopiuj link" }), 3],
+        [p.getByRole("button", { name: "Zapisz", exact: true }), 4],
       ]);
     },
   },
   {
     name: "pc-rok",
     run: async (p) => {
-      await tab(p, "Rok").click();
-      await wait(p, 500);
+      await part(p, "Rok");
       await mark(p, [
         [p.locator(".tape__legend"), 1],
         [p.getByRole("heading", { name: "Terminy płatności" }), 2],
@@ -192,44 +204,90 @@ const SHOTS = [
   {
     name: "pc-co-warto-wiedziec",
     run: async (p) => {
-      await tab(p, "Co warto wiedzieć").click();
-      await wait(p, 500);
+      await part(p, "Co warto wiedzieć");
       await mark(p, [[p.locator(".know__toc"), 1]]);
+    },
+  },
+  {
+    name: "pc-fiszki",
+    run: async (p) => {
+      await part(p, "Co warto wiedzieć");
+      // A flash card with both contracts side by side.
+      const card = p.locator(".card:has(.card__vs)").first();
+      await toTop(card, "center");
+      await mark(p, [
+        [card.locator(".card__q"), 1],
+        [card.locator(".card__a"), 2],
+        [card.locator(".card__vs"), 3],
+        [card.locator(".card__more"), 4],
+      ]);
     },
   },
   {
     name: "pc-zrodla",
     run: async (p) => {
-      await tab(p, "Źródła").click();
-      await wait(p, 500);
+      await part(p, "Źródła");
       await mark(p, [
-        [p.getByRole("button", { name: "Odśwież" }), 1],
-        [p.getByRole("heading", { name: /^Liczby w obliczeniach/ }), 2],
+        [p.locator(".changes__key"), 1],
+        [p.locator(".changes__card").first(), 2],
       ]);
+    },
+  },
+  {
+    name: "pc-ustawienia",
+    run: async (p) => {
+      await settings(p);
+      await mark(p, [
+        [p.locator("dialog[open] .settings__tabs"), 1],
+        [p.locator("dialog[open] .theme"), 2],
+        [p.locator("dialog[open] .set-check").first(), 3],
+      ]);
+    },
+  },
+  {
+    name: "pc-odswiez",
+    run: async (p) => {
+      await settings(p, "Dane");
+      await mark(p, [[p.locator("dialog[open]").getByRole("button", { name: "Odśwież" }), 1]]);
     },
   },
   {
     name: "pc-ai",
     run: async (p) => {
       await p.getByRole("button", { name: "Sprawdź przepisy z AI" }).click();
-      await wait(p, 500);
-      await mark(p, [[p.locator("dialog[open] #ai-title"), 1]]);
+      await wait(p, 600);
+      await mark(p, [
+        [p.locator("dialog[open] .set-card").first(), 1],
+        [p.locator("dialog[open] .set-demo").first(), 2],
+      ]);
     },
   },
   {
     name: "pc-ciemny",
     dark: true,
-    run: async (p) => mark(p, [[p.locator(".top fieldset").nth(1), 1]]),
+    run: async (p) => mark(p, [[p.getByRole("button", { name: "Ustawienia", exact: true }), 1]]),
   },
   {
     name: "tel-ekran-glowny",
     phone: true,
     run: async (p) =>
       mark(p, [
-        [p.locator(".side > .hinted").first(), 1],
-        [p.locator(".side > .hinted").nth(1), 2],
-        [p.locator(".dock"), 3],
+        [p.locator(".amounts > .hinted").first(), 1],
+        [p.locator(".amounts > .hinted").nth(1), 2],
+        [p.locator(".top__actions"), 3],
+        [p.locator(".nav"), 4],
       ]),
+  },
+  {
+    name: "tel-pasek-wyniku",
+    phone: true,
+    run: async (p) => {
+      await part(p, "Założenia");
+      await mark(p, [
+        [p.locator(".dock"), 1],
+        [p.locator(".nav"), 2],
+      ]);
+    },
   },
   {
     name: "tel-pierwsze-kroki",
@@ -237,9 +295,24 @@ const SHOTS = [
     steps: true,
     run: async () => {},
   },
+  // The two pictures at the top of README.md - no markers, they show the app, not the guide.
+  {
+    name: "readme-pc",
+    dir: "docs",
+    // Closing the first steps leaves the focus ring on "obie kwoty".
+    run: async (p) => p.evaluate(() => document.activeElement?.blur()),
+  },
+  {
+    name: "readme-telefon",
+    dir: "docs",
+    phone: true,
+    dark: true,
+    run: async (p) => p.evaluate(() => document.activeElement?.blur()),
+  },
 ];
 
 mkdirSync(OUT, { recursive: true });
+mkdirSync("docs", { recursive: true });
 const server = await createServer({ mode: "demo", logLevel: "error", server: { port: 5198, strictPort: false, open: false } });
 await server.listen();
 const url = server.resolvedUrls.local[0];
@@ -262,11 +335,12 @@ try {
       if (!shot.steps) {
         await page.keyboard.press("Escape");
         await wait(page);
-        await page.evaluate(() => window.scrollTo(0, 0));
+        // The first steps scrolled the areas to their parts - back to the top.
+        await page.evaluate(() => document.querySelectorAll("*").forEach((el) => el.scrollTop && (el.scrollTop = 0)));
       }
       await shot.run(page);
       await wait(page, 150);
-      await page.screenshot({ path: `${OUT}/${shot.name}.png` });
+      await page.screenshot({ path: `${shot.dir ?? OUT}/${shot.name}.png` });
       console.log("ok", shot.name);
     } catch (e) {
       failed++;
