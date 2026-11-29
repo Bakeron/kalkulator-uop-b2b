@@ -14,6 +14,7 @@ pub fn run() {
         eprintln!("vault: {}", e.message);
     }
     tauri::Builder::default()
+        .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
             secrets::ai_key_hint,
             secrets::ai_key_set,
