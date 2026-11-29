@@ -1,0 +1,405 @@
+/* The left column: the two amounts, "Założenia" with their groups, boxes to tick and costs. Part of app.css - the order of the parts is the order of the cascade. */
+
+/* Side: the two amounts and the assumptions */
+
+.side__title {
+  margin: 0 0 1.25rem;
+  font-size: 1.5rem;
+  line-height: 1.2;
+}
+
+.money {
+  display: block;
+  margin-bottom: 1.5rem;
+}
+
+.money__label {
+  display: block;
+  margin-bottom: 0.25rem;
+}
+
+.money__hint {
+  color: var(--ink-2);
+}
+
+.money__box {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  border-bottom: 2px solid var(--ink);
+}
+
+/* The line also thickens - red alone is hard to tell from the ink for red-blind eyes. */
+.money__box:focus-within {
+  border-bottom-color: var(--red);
+  box-shadow: 0 1px 0 var(--red);
+}
+
+.money input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  padding: 0.2rem 0;
+  background: transparent;
+  font-size: 2rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+}
+
+.money__unit {
+  font-size: 1.25rem;
+  color: var(--ink-2);
+}
+
+.money__error {
+  display: block;
+  margin-top: 0.25rem;
+  color: var(--red);
+}
+
+/* "Znam: obie kwoty / tylko umowę o pracę / tylko B2B" and the computed amount (plan A26). */
+.known {
+  margin-bottom: 1.25rem;
+}
+
+.known__lead {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.35rem;
+  color: var(--ink-2);
+}
+
+/* Three short keys in a row also on a phone - a little narrower there. */
+.known .rules__switch span {
+  padding-inline: 0.6rem;
+}
+
+/* The computed amount is a result, not a field: the line under it is dashed like a construction line. */
+.money__box--derived {
+  border-bottom-style: dashed;
+}
+
+.money__out {
+  flex: 1;
+  min-width: 0;
+  padding: 0.2rem 0;
+  font-size: 2rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.money__take {
+  margin-top: 0.35rem;
+}
+
+.money input[aria-invalid="true"] {
+  text-decoration: underline wavy var(--red);
+}
+
+.assume {
+  margin-top: 2.5rem;
+}
+
+.assume__title {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.assume__lead {
+  margin: 0.25rem 0 0.75rem;
+  color: var(--ink-2);
+}
+
+.assume__group {
+  border-top: 1px solid var(--line);
+}
+
+.assume__group:last-child {
+  border-bottom: 1px solid var(--line);
+}
+
+.assume__sentence {
+  display: block;
+  width: 100%;
+  padding: 0.75rem 1.75rem 0.75rem 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  position: relative;
+  min-height: 44px;
+}
+
+/* A small "+" drawn as two lines, turning into "-" when open. */
+.assume__sentence::before,
+.assume__sentence::after {
+  content: "";
+  position: absolute;
+  right: 0.35rem;
+  top: 1.35rem;
+  width: 0.75rem;
+  height: 2px;
+  background: var(--ink-2);
+  transition: transform var(--t) var(--ease);
+}
+
+.assume__sentence::after {
+  transform: rotate(90deg);
+}
+
+.is-open > .assume__sentence::after {
+  transform: rotate(0deg);
+}
+
+@media (hover: hover) {
+  .assume__sentence:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+.assume__changed {
+  font-weight: 700;
+}
+
+/* A group with a note under the result: a red "!" in a ring, like a note mark on a drawing.
+   It is always there and only fades in and out (nothing appears at once). */
+.assume__noted {
+  display: inline-grid;
+  place-items: center;
+  width: 1.15em;
+  height: 1.15em;
+  margin-left: 0.35em;
+  border: 1.5px solid var(--red);
+  border-radius: 50%;
+  color: var(--red);
+  font-size: 0.85em;
+  font-weight: 700;
+  line-height: 1;
+  vertical-align: 0.1em;
+  opacity: 0;
+  transition: opacity var(--t) var(--ease);
+}
+
+.assume__noted[data-on] {
+  opacity: 1;
+}
+
+/* "Uwagi do wyniku" under the title block (ui/Notes.tsx): numbered notes of a drawing. */
+.notes {
+  max-width: 40rem;
+  margin: 0.9rem 0 0;
+}
+
+.notes__title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.notes__list {
+  margin: 0.35rem 0 0;
+  padding-left: 1.6rem;
+}
+
+.notes__list ::marker {
+  color: var(--red);
+  font-weight: 700;
+}
+
+.notes__item + .notes__item {
+  margin-top: 0.35rem;
+}
+
+.notes__item .hint {
+  vertical-align: middle;
+}
+
+.notes__more {
+  padding-top: 0.35rem;
+}
+
+.assume__fields {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--t) var(--ease);
+}
+
+.assume__fields > div {
+  overflow: hidden;
+}
+
+.is-open > .assume__fields {
+  grid-template-rows: 1fr;
+}
+
+.is-open > .assume__fields > div {
+  padding-bottom: 1rem;
+}
+
+.assume__later {
+  margin: 0;
+  color: var(--ink-2);
+}
+
+.field {
+  display: block;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  border: 0;
+}
+
+.field legend,
+.field > span {
+  display: block;
+  font-weight: 700;
+  margin-bottom: 0.25rem;
+}
+
+.field input[type="range"] {
+  width: 100%;
+  accent-color: var(--red);
+}
+
+/* A box to tick with its label (plan A39): the box beside the first line of a long label, the
+   lines of one label close together, the labels clearly apart - so it is plain which box is whose. */
+.choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  min-height: 36px;
+  padding: 0.35rem 0;
+  line-height: 1.35;
+}
+
+.choice > input {
+  margin-top: calc((1.35em - 1.125rem) / 2);
+}
+
+/* A group of boxes under its own heading ("Benefity") stands apart from the boxes above it. */
+.assume__fields .field:has(> legend) {
+  margin-top: 1.25rem;
+}
+
+
+.field--inline {
+  margin: 0.25rem 0 0.75rem;
+}
+
+.field--inline > span:first-child {
+  font-weight: 400;
+}
+
+.field > .field__box {
+  display: flex;
+  font-weight: 400;
+  align-items: baseline;
+  gap: 0.4rem;
+  max-width: 12rem;
+  border-bottom: 1.5px solid var(--ink);
+}
+
+.field__box:focus-within {
+  border-bottom-color: var(--red);
+  box-shadow: 0 1px 0 var(--red);
+}
+
+.field__box input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  padding: 0.2rem 0;
+  background: transparent;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+}
+
+.field__unit {
+  color: var(--ink-2);
+}
+
+.field select,
+.field input[type="date"] {
+  display: block;
+  max-width: 100%;
+  min-height: 2.25rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: var(--bg);
+  font: inherit;
+  color: inherit;
+}
+
+.assume__row {
+  padding-left: 0;
+}
+
+.assume__row .field--inline {
+  margin-left: 1.6rem;
+}
+
+.assume__note {
+  margin: 0.25rem 0 0.75rem;
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+}
+
+/* A business cost: tick, name, remove; its fields below, indented. */
+.cost {
+  min-width: 0; /* a fieldset is min-content by default - the long "Rodzaj" option pushed "Usuń" off a phone screen */
+  margin-bottom: 0.5rem;
+}
+
+.cost__head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+}
+
+/* The tick's touch target: the whole row height, not just the 18 px box. */
+.cost__tick {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-width: 24px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+
+.cost__name {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  border-bottom: 1px dashed var(--line);
+  background: transparent;
+  padding: 0.2rem 0;
+}
+
+.cost__name:focus {
+  outline: none;
+  border-bottom: 1.5px solid var(--red);
+}
+
+.cost__body {
+  margin-left: 1.6rem;
+}
+
+.cost__body .field--inline {
+  margin: 0 0 0.5rem;
+}
+
+.link {
+  border: 0;
+  background: none;
+  padding: 0.25rem 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}

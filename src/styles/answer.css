@@ -1,0 +1,88 @@
+/* The answer and its title block. Part of app.css - the order of the parts is the order of the cascade. */
+
+/* Result: the answer first */
+
+/* While a slow calculation runs (other contracts), the old answer fades a little - only after
+   a moment, so quick changes do not flicker. */
+.panel {
+  transition: opacity var(--t) var(--ease);
+}
+
+.result[aria-busy="true"] .panel {
+  opacity: 0.55;
+  transition-delay: 0.35s;
+}
+
+.answer {
+  margin: 0;
+  font-size: clamp(1.75rem, 1.2rem + 1.6vw, 2.5rem);
+  line-height: 1.15;
+  font-weight: 700;
+  max-width: 24ch;
+}
+
+.answer__num {
+  color: var(--red);
+  white-space: nowrap;
+}
+
+.answer__more {
+  margin: 0.75rem 0 0;
+  font-size: 1.25rem;
+  max-width: 44ch;
+}
+
+.answer__note {
+  margin: 0.75rem 0 0;
+  color: var(--ink-2);
+  max-width: 60ch;
+}
+
+/* The answer's details as the title block of a technical drawing (plan A31, B6 a): a thick outer
+   line, thin lines between the fields, a small name over each value. */
+.plate {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 40rem;
+  margin: 1.25rem 0 0;
+  border: 2px solid var(--ink);
+  overflow: hidden;
+}
+
+.plate__field {
+  /* The lines of the last column and row tuck under the outer line. */
+  margin: 0 -1px -1px 0;
+  padding: 0.5rem 0.75rem 0.6rem;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.plate__field--wide,
+.plate__field:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+.plate dt {
+  color: var(--ink-2);
+  font-size: 0.875rem;
+}
+
+.plate dd {
+  margin: 0.15rem 0 0;
+}
+
+.plate__value {
+  font-size: 1.25rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.plate__unit {
+  color: var(--ink-2);
+}
+
+@media (max-width: 600px) {
+  .plate {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

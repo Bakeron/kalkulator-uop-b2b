@@ -1,0 +1,148 @@
+/* The chart "B2B over UoP by the rate". Part of app.css - the order of the parts is the order of the cascade. */
+
+/* B2B over UoP by the rate: the same ink and hairline as the slide rule, the gain hatched. */
+
+.profit {
+  margin: 0.5rem 0 1rem;
+}
+
+.profit svg {
+  display: block;
+  overflow: visible;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+
+.profit svg:focus-visible {
+  outline: 2px dashed var(--ink);
+  outline-offset: 4px;
+}
+
+.profit__read {
+  margin: 0 0 0.75rem;
+  min-height: 3em;
+  font-weight: 700;
+}
+
+.profit__grid {
+  stroke: var(--line);
+  stroke-width: 1;
+  stroke-dasharray: 1 5;
+}
+
+.profit__axis,
+.profit__tick {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.profit__zero {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+}
+
+.profit__num {
+  font-family: "osifont", sans-serif;
+  font-size: 15px;
+  fill: var(--ink);
+}
+
+.profit__zone {
+  font-size: 14px;
+  fill: var(--ink-2);
+  paint-order: stroke;
+  stroke: var(--bg);
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+
+.profit__hatch {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.profit__line {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.profit__even line {
+  stroke: var(--red);
+  stroke-width: 2;
+}
+
+.profit__even text {
+  font-size: 16px;
+  font-weight: 700;
+  fill: var(--red);
+  paint-order: stroke;
+  stroke: var(--bg);
+  stroke-width: 6px;
+  stroke-linejoin: round;
+}
+
+.profit__offer circle,
+.profit__offer path {
+  fill: var(--ink);
+  stroke: var(--bg);
+  stroke-width: 2;
+}
+
+.profit__cursor line {
+  stroke: var(--ink);
+  stroke-dasharray: 4 3;
+}
+
+.profit__cursor circle {
+  fill: var(--bg);
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.profit__axis-name {
+  margin: 0.25rem 0 0;
+  color: var(--ink-2);
+  font-size: 0.95rem;
+}
+
+.profit__table {
+  margin-top: 0.75rem;
+  /* A narrow screen with large text: the table scrolls inside, the page does not. */
+  overflow-x: auto;
+}
+
+.profit__table summary {
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.profit__table table {
+  margin-top: 0.5rem;
+  border-collapse: collapse;
+}
+
+.profit__table th,
+.profit__table td {
+  padding: 0.3rem 1rem 0.3rem 0;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.profit__table th:last-child,
+.profit__table td:last-child {
+  padding-right: 0;
+}
+
+.profit__table th {
+  font-weight: 700;
+  text-align: left;
+}
+
+.profit__table td:first-child {
+  text-align: left;
+}

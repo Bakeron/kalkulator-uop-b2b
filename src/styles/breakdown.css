@@ -1,0 +1,226 @@
+/* "Skąd te kwoty" - dimension lines, and the drum counter of the numbers. Part of app.css - the order of the parts is the order of the cascade. */
+
+/* "Skąd te kwoty": dimension lines */
+
+.section-title {
+  margin: 2.5rem 0 0;
+  font-size: 1.5rem;
+}
+
+.dims {
+  margin-top: 1.5rem;
+}
+
+.dims__title {
+  margin: 0 0 0.5rem;
+  font-size: 1.125rem;
+}
+
+.dims__grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--text-col) minmax(0, 1fr);
+  column-gap: 1.5rem;
+}
+
+.dims__exts {
+  position: absolute;
+  top: 0.5rem;
+  bottom: 0;
+  left: calc(var(--text-col) + 1.5rem);
+  right: 0;
+  pointer-events: none;
+}
+
+.dims__ext {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1px solid var(--line);
+  opacity: 1;
+}
+
+.dims--b2b .dims__ext {
+  border-left-style: dashed;
+}
+
+.dims__row {
+  display: contents;
+}
+
+.dims__text {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 0.75rem;
+  align-items: baseline;
+  padding: 0.5rem 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  min-height: 44px;
+}
+
+.dims__text--whole {
+  cursor: default;
+  font-weight: 700;
+}
+
+.dims__name {
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 3px;
+}
+
+.dims__short {
+  grid-column: 1 / -1;
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+}
+
+.dims__row--net .dims__name,
+.dims__row--net .amount {
+  font-weight: 700;
+}
+
+.dims__row--net .amount {
+  color: var(--red);
+}
+
+.dims__track {
+  position: relative;
+  min-height: 2.5rem;
+}
+
+.dims__bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0.5rem;
+  height: 1.75rem;
+  border: 1.5px solid var(--ink);
+}
+
+.dims--b2b .dims__bar {
+  border-style: dashed;
+}
+
+.dims__seg {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  transition:
+    left var(--t) var(--ease),
+    width var(--t) var(--ease);
+}
+
+/* What you keep is hatched like a section on a drawing. */
+.dims__seg--netto {
+  background: repeating-linear-gradient(-45deg, var(--hatch) 0 1.5px, transparent 1.5px 7px);
+}
+
+.dims__dim {
+  position: absolute;
+  top: 1.1rem;
+  height: 0;
+  border-top: 1.5px solid var(--ink);
+  transition:
+    left var(--t) var(--ease),
+    width var(--t) var(--ease);
+}
+
+.dims--b2b .dims__dim {
+  border-top-style: dashed;
+}
+
+.dims__row--net .dims__dim {
+  border-top-color: var(--red);
+}
+
+/* Arrowheads at both ends of a dimension line. */
+.dims__dim i {
+  position: absolute;
+  top: -5.5px;
+  width: 0;
+  height: 0;
+  border-top: 4.5px solid transparent;
+  border-bottom: 4.5px solid transparent;
+}
+
+.dims__dim i:first-child {
+  left: 0;
+  border-right: 9px solid var(--ink);
+}
+
+.dims__dim i:last-child {
+  right: 0;
+  border-left: 9px solid var(--ink);
+}
+
+.dims__row--net .dims__dim i:first-child {
+  border-right-color: var(--red);
+}
+
+.dims__row--net .dims__dim i:last-child {
+  border-left-color: var(--red);
+}
+
+.dims__detail {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--t) var(--ease);
+  position: relative;
+  z-index: 1;
+  background: var(--bg);
+}
+
+.dims__detail > div {
+  overflow: hidden;
+}
+
+.dims__detail p {
+  margin: 0;
+  padding: 0.25rem 0 0.75rem;
+  max-width: 62ch;
+}
+
+.is-open > .dims__detail {
+  grid-template-rows: 1fr;
+}
+
+@media (hover: hover) {
+  .dims__text:not(.dims__text--whole):hover .dims__name {
+    text-decoration-color: var(--ink);
+  }
+}
+
+.dims__vat {
+  margin: 0.75rem 0 0;
+  color: var(--ink-2);
+  max-width: 62ch;
+}
+
+/* Drum counter: every digit is a reel of 0-9 that turns to its place. */
+.roll__vis {
+  display: inline-flex;
+  white-space: pre;
+  user-select: none;
+}
+
+.roll__reel {
+  display: inline-block;
+  height: 1lh;
+  overflow: hidden;
+  vertical-align: bottom;
+}
+
+.roll__strip {
+  display: flex;
+  flex-direction: column;
+  transition: transform calc(var(--t) * 2) var(--ease);
+}
+
+.roll__strip > span {
+  height: 1lh;
+}

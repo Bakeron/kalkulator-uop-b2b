@@ -1,0 +1,88 @@
+/* "Miesiąc po miesiącu" and the footer. Part of app.css - the order of the parts is the order of the cascade. */
+
+/* The year month by month: a table drawn with thin rules only, no stripes, no boxes. */
+.months {
+  margin-top: 1rem;
+  overflow-x: auto;
+}
+
+/* Headings may break ("Umowa o / pracę") - on a phone the B2B column then fits on the screen. */
+.months thead th {
+  white-space: normal;
+}
+
+.months:focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 2px;
+}
+
+.months table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.months th,
+.months td {
+  padding: 0.4rem 0.75rem 0.4rem 0;
+  text-align: right;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--line);
+}
+
+.months thead th {
+  border-bottom: 1.5px solid var(--ink);
+  font-weight: 700;
+  vertical-align: bottom;
+}
+
+.months th:first-child,
+.months .months__why {
+  text-align: left;
+}
+
+.months tbody th {
+  font-weight: 400;
+}
+
+.months .months__why {
+  color: var(--ink-2);
+  white-space: normal;
+  min-width: 10rem;
+}
+
+.months__end tr:first-child > * {
+  border-top: 1.5px solid var(--ink);
+}
+
+.months__total > * {
+  font-weight: 700;
+  border-bottom: 0;
+}
+
+.months__total td:nth-child(4) {
+  color: var(--red);
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 2rem;
+  padding: 0.25rem 0;
+  border-top: 1px solid var(--line);
+  color: var(--ink-2);
+  font-size: 0.875rem;
+}
+
+.foot p {
+  margin: 0;
+}
+
+/* On a phone the footer is the end of the "Źródła" screen. */
+.foot--in {
+  display: block;
+  margin-top: 2rem;
+  padding-top: 1rem;
+  font-size: 1rem;
+}

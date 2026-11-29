@@ -1,0 +1,110 @@
+/* Narrow screens (a phone). Part of app.css - the order of the parts is the order of the cascade. */
+
+/* Narrow screens (a phone): one screen at a time, scrolled inside, the tabs on a bar at the
+   bottom, the answer above it wherever the result is not on the screen (plan A27); the dimension
+   text above its line. */
+@media (max-width: 900px) {
+  .page {
+    padding: 0 1rem;
+  }
+
+  .layout {
+    display: flex;
+    flex-direction: column;
+    padding-top: 0;
+  }
+
+  .screen {
+    padding: 0 0.5rem 2rem 4px;
+  }
+
+  /* Room above the first line of every screen (not padding: the parts below stick to the top). */
+  .screen::before {
+    content: "";
+    display: block;
+    height: 1rem;
+  }
+
+  /* The assumptions are a screen of their own here, scrolled with it. */
+  .screen .side {
+    overflow: visible;
+    padding: 0;
+    margin: 0;
+  }
+
+  .assume {
+    margin-top: 0;
+  }
+
+  /* The parts of "Porównanie" stay at the top while their content scrolls under them. */
+  .parts {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    margin: 0 -0.5rem 0 -4px;
+    padding: 0.5rem 0.5rem 1rem 4px;
+    background: var(--bg);
+  }
+
+  /* Four parts in two columns, not four rows. */
+  .tabs--parts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 1rem;
+  }
+
+  .tabs--parts button {
+    justify-self: start;
+    text-align: left;
+  }
+
+
+  .dims__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dims__exts {
+    left: 0;
+  }
+
+  .dims__text {
+    position: relative;
+    z-index: 1;
+    background: var(--bg);
+  }
+
+  .dims__track {
+    min-height: 1.75rem;
+  }
+
+  .dims__dim {
+    top: 0.5rem;
+  }
+
+  .dock {
+    display: block;
+    margin: 0 -1rem;
+    padding: 0.6rem 1rem;
+    background: var(--ink);
+    color: var(--bg);
+    font-weight: 700;
+    text-align: center;
+  }
+}
+
+/* A dimension too short for its arrows: arrows outside, pointing in (as on a drawing). */
+.dims__dim.is-narrow i:first-child {
+  left: -9px;
+  border-right: 0;
+  border-left: 9px solid var(--ink);
+}
+
+.dims__dim.is-narrow i:last-child {
+  right: -9px;
+  border-left: 0;
+  border-right: 9px solid var(--ink);
+}
+
+.dims__text--whole .dims__short {
+  font-weight: 400;
+}

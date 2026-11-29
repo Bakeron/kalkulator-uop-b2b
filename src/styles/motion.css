@@ -1,0 +1,484 @@
+/* Movement and hover (nothing at once), the demo window, boxes to tick, "Więcej". Part of app.css - the order of the parts is the order of the cascade. */
+
+/* ---- Movement: nothing appears, disappears or switches at once (assumption A9 "nic zerojedynkowo").
+   Every duration is --t, so "Ogranicz animacje" (--t: 0ms) stops all of it. ---- */
+
+/* Switches (currency, theme, rules, tabs) - plan A42, B8 a: the line under the chosen option
+   fades out under the old one and fades in under the new one; nothing slides aside. Inside a
+   bordered option it stays within the border. */
+[role="tab"],
+.rules__switch span,
+.theme span {
+  box-shadow: inset 0 -3px 0 transparent;
+}
+
+[role="tab"][aria-selected="true"],
+.rules__switch input:checked + span,
+.theme input:checked + span {
+  box-shadow: inset 0 -3px 0 var(--ink);
+}
+
+.tabs button,
+.nav button {
+  transition:
+    color var(--t) var(--ease),
+    box-shadow var(--t) var(--ease);
+}
+
+/* The chosen tab or option turns bold by a cross-fade, not at once (plan A33): the font has no
+   weights in between, so the bold copy of the words lies over them and fades in while the
+   regular words fade out. "/ ''" keeps the copy away from screen readers. */
+[data-text] {
+  position: relative;
+}
+
+[data-text]::before {
+  content: attr(data-text) / "";
+  position: absolute;
+  inset: 0;
+  padding: inherit;
+  color: var(--ink);
+  font-weight: 700;
+  text-align: inherit;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--t) var(--ease);
+}
+
+:is([aria-selected="true"], :checked + *)[data-text] {
+  color: transparent;
+}
+
+:is([aria-selected="true"], :checked + *)[data-text]::before {
+  opacity: 1;
+}
+
+/* Windows contrast themes drop box-shadows (the line under the chosen option) and would show the
+   transparent words over their bold copy: there the chosen one is plainly bold and underlined. */
+@media (forced-colors: active) {
+  [data-text]::before {
+    display: none;
+  }
+
+  :is([aria-selected="true"], :checked + *)[data-text],
+  [role="tab"][aria-selected="true"],
+  .rules__switch input:checked + span,
+  .theme input:checked + span {
+    color: CanvasText;
+    font-weight: 700;
+    text-decoration: underline 3px;
+    text-underline-offset: 0.3em;
+  }
+}
+
+/* One press for every button, tab and switch (plan A33): it sinks by a pixel. */
+:is(button:not(:disabled, [aria-disabled="true"]), a.top__btn, summary, .theme label, .rules__switch label):active {
+  translate: 0 1px;
+}
+
+/* Each option is as wide as its bold version, so choosing one does not push the others aside. */
+[data-text]::after {
+  content: attr(data-text);
+  display: block;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  font-weight: 700;
+}
+
+/* Tabs and parts (ui/fade.ts, plan A32): the old view fades out, then the new one fades in -
+   nothing slides or moves aside. "all" is a whole view (with the parts row of "Porównanie" and,
+   on a phone, the answer above the bar), "part" only the part of "Porównanie" under its tabs,
+   "set" the part of the window "Ustawienia". */
+:root {
+  --t-fade: calc(var(--t) * 0.8);
+}
+
+:is(.screen > *, .result__parts, .dock, .settings__panel) {
+  transition: opacity var(--t-fade) var(--ease);
+}
+
+.page[data-fade="all"] :is(.screen > *, .result__parts, .dock),
+.page[data-fade="part"] #panel-compare,
+.settings__body[data-fade="set"] > .settings__panel {
+  opacity: 0;
+}
+
+/* Blocks shown only sometimes (ui/Reveal.tsx): they open from zero height while fading in and
+   close the same way. flow-root keeps the margins of the content inside the moving height. */
+.reveal {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows var(--t) var(--ease),
+    opacity var(--t) var(--ease);
+}
+
+.reveal--open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+@starting-style {
+  .reveal--open {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+}
+
+.reveal__in {
+  display: flow-root;
+  min-height: 0;
+  overflow: clip;
+  /* Room for the focus outline (2px + 2px offset) of what is inside. */
+  overflow-clip-margin: 4px;
+}
+
+/* A message that replaces another (saved, deleted, refreshed, an error) fades in. */
+.fade-in {
+  animation: panel-in var(--t) var(--ease);
+}
+
+/* A newly saved scenario fades into the list. */
+.scenarios__item {
+  animation: panel-in var(--t) var(--ease);
+}
+
+/* "Te same liczby w tabeli" and the font licences open and close in height, not at once. */
+:root {
+  interpolate-size: allow-keywords;
+}
+
+details::details-content {
+  block-size: 0;
+  /* hidden, not clip: it keeps the margins of the text inside, so the last frames of folding do
+     not jump by a margin (plan A36). */
+  overflow: hidden;
+  opacity: 0;
+  transition:
+    block-size var(--t) var(--ease),
+    opacity var(--t) var(--ease),
+    content-visibility var(--t) allow-discrete;
+}
+
+details[open]::details-content {
+  block-size: auto;
+  opacity: 1;
+}
+
+/* The chart glides to the new numbers: the line and the hatched area change shape, the even line
+   and the zero line move, the offer's dot and mark follow. */
+.profit__line,
+.profit__gain,
+.profit__offer path {
+  transition: d var(--t) var(--ease);
+}
+
+.profit__offer circle {
+  transition:
+    cx var(--t) var(--ease),
+    cy var(--t) var(--ease);
+}
+
+.profit__even,
+.profit__zero {
+  transition: transform var(--t) var(--ease);
+}
+
+#profit-above rect {
+  transition:
+    height var(--t) var(--ease),
+    width var(--t) var(--ease);
+}
+
+.profit__num,
+.profit__zone,
+.profit__even text {
+  animation: panel-in var(--t) var(--ease);
+}
+
+/* The reading cursor of the chart fades in when the pointer comes over it. */
+.profit__cursor {
+  animation: panel-in var(--t) var(--ease);
+}
+
+/* The demo on a page of its own (not inside the home page's window): the app as a window in the
+   middle of the page, the page around it in the slide's grey (plan A27). */
+@media (min-width: 901px) and (min-height: 600px) {
+  :root[data-window] body {
+    padding: 1.5rem;
+    background: var(--slide);
+  }
+
+  :root[data-window] .page {
+    height: calc(100dvh - 3rem);
+    max-width: 84rem;
+    border: 1px solid var(--line);
+    background: var(--bg);
+  }
+}
+
+/*
+ * Pointer (plan A34, assumption A12 - "nic zerojedynkowo"): everything to click shows the hand and
+ * answers the mouse with a change that fades in, never a jump. One language for the whole app:
+ *  - a link or a text button: its underline turns red and a little thicker;
+ *  - a framed button, a switch option, a select, the "?": the paper under it greys (--slide);
+ *  - a box to tick: its frame darkens (light on dark).
+ * `npm run test:look` (pointerCheck) goes with the mouse over every element of each look.
+ */
+:where(
+    a[href],
+    button:not(:disabled, [aria-disabled="true"]),
+    summary,
+    select:not(:disabled),
+    [role="tab"],
+    label:has(input[type="checkbox"]:not(:disabled), input[type="radio"]:not(:disabled)),
+    input[type="checkbox"]:not(:disabled),
+    input[type="radio"]:not(:disabled)
+  ) {
+  cursor: pointer;
+}
+
+a[href]:not(.top__btn),
+.link,
+.ai__plain,
+.card__more summary,
+.profit__table summary,
+.set-how summary,
+.dims__name {
+  text-decoration-line: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 60%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  transition:
+    color var(--t) var(--ease),
+    text-decoration-color var(--t) var(--ease),
+    text-decoration-thickness var(--t) var(--ease);
+}
+
+/* The sentence of an assumption group: its underline comes in, not out of nowhere. */
+.assume__sentence {
+  text-decoration-line: underline;
+  text-decoration-color: transparent;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  transition:
+    text-decoration-color var(--t) var(--ease),
+    text-decoration-thickness var(--t) var(--ease);
+}
+
+@media (hover: hover) {
+  a[href]:not(.top__btn):hover,
+  .link:hover,
+  .ai__plain:hover,
+  .card__more summary:hover,
+  .profit__table summary:hover,
+  .set-how summary:hover,
+  .assume__sentence:hover,
+  .dims__text:not(.dims__text--whole):hover .dims__name {
+    text-decoration-color: var(--red);
+    text-decoration-thickness: 2px;
+  }
+}
+
+.scenarios__button,
+.sources__button,
+.hint__btn,
+.field select,
+.money__currency {
+  transition:
+    background-color var(--t) var(--ease),
+    border-color var(--t) var(--ease),
+    color var(--t) var(--ease),
+    box-shadow var(--t) var(--ease);
+}
+
+.rules__switch span,
+.theme span {
+  transition:
+    color var(--t) var(--ease),
+    background-color var(--t) var(--ease),
+    box-shadow var(--t) var(--ease);
+}
+
+@media (hover: hover) {
+  .scenarios__button:hover:not(:disabled, [aria-disabled="true"]),
+  .sources__button:hover:not(:disabled, [aria-disabled="true"]),
+  .hint__btn:hover,
+  .field select:hover,
+  .rules__switch label:hover input:not(:checked) + span,
+  .theme label:hover input:not(:checked) + span {
+    background-color: var(--slide);
+  }
+
+  .rules__switch label:hover input:not(:checked) + span,
+  .theme label:hover input:not(:checked) + span,
+  .money__currency:hover {
+    color: var(--ink);
+  }
+
+  .field select:hover {
+    border-color: var(--ink);
+  }
+}
+
+/*
+ * Fields to type in (plan A44) answer the mouse too: a field on a line - the paper under it greys
+ * (--slide), like under a framed button; a field in a frame - its frame darkens, like a select.
+ */
+.money__box,
+.field__box,
+.cost__name,
+.scenarios__row input,
+.scenarios__link,
+.field input[type="date"],
+.field input[type="range"],
+.set-key__row input,
+.set-field input,
+.ai__row input {
+  transition:
+    background-color var(--t) var(--ease),
+    border-color var(--t) var(--ease),
+    box-shadow var(--t) var(--ease);
+}
+
+.field input[type="date"] {
+  cursor: text;
+}
+
+/* The slider: the hand, and the paper under it greys like under a button. */
+.field input[type="range"] {
+  cursor: pointer;
+  border-radius: 2px;
+}
+
+@media (hover: hover) {
+  .money__box:not(.money__box--derived):hover,
+  .field__box:hover,
+  .cost__name:hover,
+  .scenarios__row input:hover,
+  .scenarios__link:hover,
+  .field input[type="range"]:hover {
+    background-color: var(--slide);
+  }
+
+  .field input[type="date"]:hover,
+  .set-key__row input:hover:not(:disabled),
+  .set-field input:hover:not(:disabled),
+  .ai__row input:hover:not(:disabled) {
+    border-color: var(--ink);
+  }
+}
+
+/* Boxes to tick and round options: drawn here, the same size everywhere (plan A39), so the frame
+   can fade on hover - the browser's own box changes at once. */
+input[type="checkbox"],
+input[type="radio"] {
+  appearance: none;
+  display: inline-grid;
+  place-content: center;
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0;
+  border: 1.5px solid var(--line);
+  border-radius: 2px;
+  background: var(--bg);
+  vertical-align: -0.2em;
+  transition:
+    border-color var(--t) var(--ease),
+    background-color var(--t) var(--ease);
+}
+
+input[type="radio"] {
+  border-radius: 50%;
+}
+
+/* The tick: a cut-out check mark; the dot of a round option. */
+input[type="checkbox"]::before,
+input[type="radio"]::before {
+  content: "";
+  width: 0.7rem;
+  height: 0.7rem;
+  background: var(--bg);
+  clip-path: polygon(12% 46%, 0 62%, 40% 100%, 100% 18%, 86% 4%, 39% 70%);
+  scale: 0;
+  transition: scale var(--t) var(--ease);
+}
+
+input[type="radio"]::before {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  clip-path: none;
+  background: var(--red);
+}
+
+input[type="checkbox"]:checked {
+  border-color: var(--red);
+  background: var(--red);
+}
+
+input[type="radio"]:checked {
+  border-color: var(--red);
+}
+
+input:is([type="checkbox"], [type="radio"]):checked::before {
+  scale: 1;
+}
+
+input:is([type="checkbox"], [type="radio"]):disabled {
+  opacity: 0.5;
+}
+
+@media (hover: hover) {
+  label:hover > input:is([type="checkbox"], [type="radio"]):not(:checked, :disabled),
+  input:is([type="checkbox"], [type="radio"]):hover:not(:checked, :disabled) {
+    border-color: var(--ink);
+  }
+
+  label:hover > input:is([type="checkbox"], [type="radio"]):checked:not(:disabled) {
+    border-color: var(--ink);
+  }
+}
+
+/* "Więcej" / "Zwiń" (ui/More.tsx, plan A36): both words in one place, the other one fades in. */
+summary.more {
+  list-style: none;
+}
+
+summary.more::-webkit-details-marker {
+  display: none;
+}
+
+.more__words {
+  display: inline-grid;
+  /* A grid does not pass its parent's underline on - it takes it over by hand. */
+  text-decoration: inherit;
+}
+
+.more__words > span {
+  grid-area: 1 / 1;
+  text-decoration: inherit;
+  transition:
+    opacity var(--t) var(--ease),
+    visibility var(--t) allow-discrete;
+}
+
+.more__close,
+details[open] > .more .more__open {
+  opacity: 0;
+  visibility: hidden;
+}
+
+details[open] > .more .more__close {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* The "?" of a box to tick stands beside the first line of its label, like the box itself. */
+.hinted:has(> .choice) > .hint {
+  display: flex;
+  margin-top: calc(0.35rem + (1.35rem - 1.125rem) / 2);
+}

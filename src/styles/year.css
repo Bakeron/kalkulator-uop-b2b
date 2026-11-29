@@ -1,0 +1,255 @@
+/* "Rok": the tape measure and the payment deadlines. Part of app.css - the order of the parts is the order of the cascade. */
+
+/* "Rok": the tape measure, one piece per month */
+.tape__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ink-2);
+}
+
+.tape__legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.tape__legend svg {
+  width: 1.5rem;
+  height: 0.9rem;
+  overflow: visible;
+}
+
+/* The plain day is the colour of the paper - in the legend it needs the outline it has on the tape. */
+.tape__legend .tape__day {
+  stroke: var(--line);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.tape__key {
+  display: inline-block;
+  width: 2rem;
+  border-top: 2px solid var(--ink);
+}
+
+.tape__key--b2b {
+  margin-left: 0.75rem;
+  border-top-style: dashed;
+}
+
+.tape {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 1.75rem 1rem;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tape__name {
+  display: flex;
+  /* Largest system text on a phone: "21 dni" goes under the month instead of out of the screen. */
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.3rem;
+  margin: 0 0 0.35rem;
+  font-weight: 700;
+}
+
+.tape__count {
+  font-family: "osifont", sans-serif;
+  font-size: 0.85rem;
+  font-weight: 400;
+  white-space: nowrap;
+  color: var(--ink-2);
+}
+
+.tape__strip {
+  display: block;
+  width: 100%;
+  height: 1.25rem;
+  margin-top: 0.3rem;
+  border-top: 1px solid var(--line);
+  border-bottom: 2px solid var(--ink);
+}
+
+.tape__strip--b2b {
+  border-bottom-style: dashed;
+}
+
+.tape__day {
+  fill: var(--slide);
+}
+
+.tape__notch {
+  stroke: var(--line);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.tape__pattern-bg {
+  fill: var(--slide);
+}
+
+.tape__pattern {
+  stroke: var(--ink-2);
+  stroke-width: 1.4;
+}
+
+.tape__dot {
+  fill: var(--ink-2);
+}
+
+/* A day without an invoice: cut out of the tape, only the outline stays. */
+.tape__cut {
+  fill: none;
+  stroke: var(--red);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.tape__none {
+  stroke: var(--line);
+  stroke-dasharray: 1 3;
+  vector-effect: non-scaling-stroke;
+}
+
+.tape__net {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.4rem 0 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.tape__net::before {
+  content: "";
+  width: 1rem;
+  border-top: 2px solid var(--ink);
+}
+
+.tape__net--b2b::before {
+  border-top-style: dashed;
+}
+
+.tape__net--b2b {
+  margin-top: 0.15rem;
+}
+
+/* Payment deadlines: the days of a month as a scale */
+.due {
+  margin-top: 1rem;
+}
+
+.due__scale {
+  display: block;
+  width: 100%;
+  max-width: 40rem;
+  overflow: visible;
+}
+
+.due__base {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.due__tick {
+  stroke: var(--line);
+  vector-effect: non-scaling-stroke;
+}
+
+.due__num {
+  font-family: "osifont", sans-serif;
+  font-size: 13px;
+  text-anchor: middle;
+  fill: var(--ink);
+}
+
+/* The scale (620 wide) shrinks with a narrow screen - the numbers grow back to about 13 px. */
+@media (max-width: 680px) {
+  .due__num {
+    font-size: 18px;
+  }
+}
+
+@media (max-width: 480px) {
+  .due__num {
+    font-size: 24px;
+  }
+}
+
+.due__mark {
+  fill: var(--red);
+}
+
+.due__list {
+  margin: 1rem 0 0;
+}
+
+.due__list > div {
+  display: grid;
+  grid-template-columns: 11.5rem minmax(0, 1fr);
+  gap: 0 1rem;
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.due__list dt {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.due__list dd {
+  grid-column: 2;
+  margin: 0;
+}
+
+.due__list dd + dd {
+  margin-top: 0.5rem;
+}
+
+.due__who,
+.due__source {
+  color: var(--ink-2);
+}
+
+.due__source {
+  display: block;
+  font-size: 0.9rem;
+}
+
+.due__year-title {
+  margin: 2rem 0 0;
+  font-size: 1.15rem;
+}
+
+@media (max-width: 1200px) {
+  .tape {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .tape {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .due__list > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .due__list dd {
+    grid-column: 1;
+  }
+}
+
+.dock {
+  display: none;
+}

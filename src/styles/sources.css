@@ -1,0 +1,405 @@
+/* The rules switch, "Co się zmieni i kiedy", touch targets, the rate unit and "Źródła". Part of app.css - the order of the parts is the order of the cascade. */
+
+/* Which rules the result follows: a row of keys like the theme switch; another year than today
+   is stamped on the result in a dashed frame - like a drawing marked "draft". */
+.rules {
+  margin-bottom: 1.25rem;
+}
+
+.rules__switch {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.rules__switch label {
+  position: relative;
+  cursor: pointer;
+}
+
+.rules__switch input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.rules__switch span {
+  display: block;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--line);
+  margin: 0 0 -1px -1px;
+  color: var(--ink-2);
+  transition: color var(--t) var(--ease), box-shadow var(--t) var(--ease);
+}
+
+.rules__switch input:focus-visible + span {
+  outline: 2px solid var(--red);
+  outline-offset: 2px;
+}
+
+.rules__mark {
+  margin: 0.75rem 0 0;
+  padding: 0.5rem 0.75rem;
+  border: 2px dashed var(--red);
+  max-width: 62ch;
+  animation: panel-in var(--t) var(--ease);
+}
+
+.rules__mark span {
+  font-weight: 700;
+}
+
+.rules__mark .link {
+  font: inherit;
+  color: inherit;
+}
+
+/* "Co się zmieni i kiedy" (plan A31, B6 a; A37, B7 a): each date is a heading like a field of the
+   title block of a drawing - over the whole width, a thick line under it - and its cards "było →
+   będzie" stand in a grid under it, no thin axis down the side. How sure a change is: a word and
+   the line of its card - full, dashed, dotted - the same lines as the key above, never only a colour. */
+.changes {
+  margin-top: 0.5rem;
+}
+
+.changes__head {
+  margin: 0.5rem 0 0.25rem;
+  font-size: 1.125rem;
+}
+
+.changes__title {
+  margin: 1.5rem 0 0.25rem;
+  font-size: 1.125rem;
+}
+
+.changes__key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.25rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ink-2);
+  font-size: 0.875rem;
+}
+
+.changes__key li::before {
+  content: "";
+  display: inline-block;
+  width: 1.75rem;
+  margin-right: 0.4rem;
+  vertical-align: middle;
+  border-top: 2px solid var(--ink);
+}
+
+.changes__key .changes__key--uchwalone::before {
+  border-top-style: dashed;
+}
+
+.changes__key .changes__key--niepewne::before {
+  border-top-style: dotted;
+}
+
+.changes__line {
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.changes__stop {
+  padding: 0 0 1.5rem;
+}
+
+.changes__stop:last-child {
+  padding-bottom: 0;
+}
+
+.changes__when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.75rem;
+  margin: 0;
+  padding: 0 0 0.3rem;
+  border-bottom: 2px solid var(--ink);
+  font-size: 1.0625rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.changes__count {
+  color: var(--ink-2);
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+/* Two columns where there is room, one on a phone. */
+.changes__cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  align-items: start;
+  gap: 0.75rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.changes__card {
+  padding: 0.6rem 0.85rem 0.55rem;
+  border: 2px solid var(--ink);
+}
+
+.changes__card--uchwalone {
+  border-style: dashed;
+}
+
+.changes__card--niepewne {
+  border-style: dotted;
+}
+
+.changes__top {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.changes__name {
+  font-weight: 700;
+}
+
+.changes__pair {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  margin: 0.4rem 0 0;
+  font-size: 1.0625rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.changes__was {
+  color: var(--ink-2);
+  font-size: 0.875rem;
+}
+
+.changes__arrow {
+  color: var(--ink-2);
+}
+
+.changes__what {
+  margin: 0.4rem 0 0;
+  max-width: 60ch;
+}
+
+.changes__meta {
+  margin: 0.4rem 0 0;
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+}
+
+.changes__meta a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+
+.changes__status {
+  font-weight: 700;
+}
+
+.changes__card .card__more {
+  padding-top: 0.35rem;
+}
+
+.changes__card .card__more p {
+  max-width: 60ch;
+}
+
+.changes__in {
+  flex: none;
+  padding: 0 0.4rem;
+  border: 1px solid var(--line);
+  color: var(--ink-2);
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+.changes__in--yes {
+  border-color: var(--ink);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+@media (max-width: 600px) {
+  .rules__switch {
+    flex-direction: column;
+  }
+
+  .rules__switch span {
+    margin: 0 0 -1px;
+  }
+
+  .known .rules__switch {
+    flex-direction: row;
+  }
+
+  .known .rules__switch span {
+    margin: 0 0 -1px -1px;
+  }
+}
+
+/* A finger needs 48 px (Android): the switches, the parts of "Porównanie" and the ticked rows
+   grow on a touch screen. Padding, not min-height - the bold copy over the words takes the same padding. */
+@media (pointer: coarse) {
+  .rules__switch span,
+  .theme span {
+    padding-block: 0.75rem;
+  }
+
+  .tabs--parts {
+    row-gap: 0.25rem;
+  }
+
+  .tabs--parts button {
+    padding-block: 0.75rem;
+  }
+
+  .choice {
+    min-height: 48px;
+  }
+}
+
+/* The B2B rate in złoty, euro or dollars: the unit becomes a quiet select. */
+.money__currency {
+  border: 0;
+  padding: 0.1rem 0.25rem;
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+
+.money__currency:focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 2px;
+}
+
+.money__fx {
+  display: block;
+  margin-top: 0.25rem;
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+}
+
+/* "Źródła": the refresh first, then every number like a parts list on a drawing. */
+.sources__actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  margin: 1rem 0;
+}
+
+.sources__button {
+  padding: 0.5rem 1.25rem;
+  border: 2px solid var(--ink);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sources__button:hover:not(:disabled, [aria-disabled="true"]) {
+  box-shadow: inset 0 -3px 0 var(--ink);
+}
+
+.sources__button:focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 2px;
+}
+
+/* A button busy with its work keeps the focus: aria-disabled instead of disabled (looks the same). */
+.sources__button:is(:disabled, [aria-disabled="true"]) {
+  cursor: progress;
+  color: var(--ink-2);
+  border-color: var(--line);
+}
+
+.sources__state {
+  color: var(--ink-2);
+}
+
+.sources__report {
+  margin: 0 0 1rem;
+  padding-left: 1.25rem;
+}
+
+.sources__acts {
+  margin: 1rem 0;
+  padding: 0.75rem 1rem;
+  border: 2px solid var(--red);
+}
+
+.sources__acts p {
+  margin: 0 0 0.5rem;
+}
+
+.sources__acts ul {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.sources__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+
+.sources__item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 1rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.sources__name {
+  font-weight: 700;
+}
+
+.sources__value {
+  grid-column: 2;
+  grid-row: 1;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.sources__meta,
+.sources__note,
+.sources__pending {
+  grid-column: 1 / -1;
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+}
+
+.sources__meta a,
+.sources__acts a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+
+.sources__pending {
+  margin-top: 0.25rem;
+  font-style: italic;
+}
+
+.sources a {
+  color: inherit;
+  text-underline-offset: 3px;
+}

@@ -1,0 +1,272 @@
+/* "Co warto wiedzieć": chapters, flash cards, the payment rulers. Part of app.css - the order of the parts is the order of the cascade. */
+
+/* "Co warto wiedzieć": contents, chapters, the forms side by side */
+.know__toc ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.25rem;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.know__toc a {
+  color: var(--ink);
+  text-underline-offset: 3px;
+}
+
+.know__chapter h2:focus {
+  outline: none;
+}
+
+.know__chapter h2:focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 4px;
+}
+
+.know__lead {
+  margin: 0.75rem 0 0;
+  max-width: 60ch;
+  font-size: 1.125rem;
+}
+
+.know__table {
+  margin-top: 1.25rem;
+  overflow-x: auto;
+}
+
+.know__table:focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 2px;
+}
+
+.know__table table {
+  min-width: 44rem;
+  border-collapse: collapse;
+}
+
+.know__table th,
+.know__table td {
+  padding: 0.6rem 0.75rem 0.6rem 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.know__table thead th {
+  border-bottom: 2px solid var(--ink);
+}
+
+.know__table tbody th {
+  width: 9rem;
+  color: var(--ink-2);
+  font-weight: 400;
+}
+
+/* Scrolled sideways on a phone, the name of the row stays in view. */
+.know__table tbody th,
+.know__table thead td {
+  position: sticky;
+  left: 0;
+  background: var(--bg);
+}
+
+.know__section {
+  max-width: 62ch;
+}
+
+.know__section h3 {
+  margin: 1.75rem 0 0;
+  font-size: 1.15rem;
+}
+
+.know__section p,
+.know__section ul {
+  margin: 0.6rem 0 0;
+}
+
+.know__section ul {
+  padding-left: 1.25rem;
+}
+
+.know__section li + li {
+  margin-top: 0.35rem;
+}
+
+.know__sources {
+  color: var(--ink-2);
+  font-size: 0.9rem;
+}
+
+.know__sources a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+
+/* Flash cards (plan A31, B6 a): the question, the answer in bold, both contracts side by side -
+   the umowa o pracę under a full line, B2B under a dashed one, as on the rest of the drawing. */
+.know__cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+  /* An opened card grows alone, its neighbour keeps its own height. */
+  align-items: start;
+  gap: 1.25rem;
+  margin-top: 1.25rem;
+  max-width: 64rem;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  padding: 0.75rem 1rem 0.65rem;
+  border: 1px solid var(--line);
+  border-top: 2px solid var(--ink);
+}
+
+.card__q {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 400;
+  color: var(--ink-2);
+}
+
+.card__a {
+  margin: 0.35rem 0 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.card__vs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 0.75rem 0 0;
+}
+
+.card__vs > div {
+  padding: 0.4rem 0.6rem 0 0;
+  border-top: 2px solid var(--ink);
+}
+
+.card__vs > .card__b2b {
+  padding-left: 0.6rem;
+  border-top-style: dashed;
+}
+
+.card__vs dt {
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.card__vs dd {
+  margin: 0.15rem 0 0;
+  font-size: 0.9375rem;
+}
+
+.card__more {
+  padding-top: 0.6rem;
+}
+
+.card__more summary {
+  width: fit-content;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.card__more summary:focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 2px;
+}
+
+.card__more p,
+.card__more ul {
+  margin: 0.5rem 0 0;
+  max-width: 60ch;
+}
+
+/* The payment dates on a month and a year ruler (plan A31, B6 a): a notch per day or month, a red
+   notch with its name over or under the ruler for each date. */
+.rulers {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0.75rem 0 0;
+}
+
+.ruler {
+  margin: 0;
+}
+
+.ruler__title {
+  color: var(--ink-2);
+  font-size: 0.875rem;
+}
+
+.ruler__body {
+  position: relative;
+  padding: 1.5rem 0;
+}
+
+.ruler__bar {
+  position: relative;
+  height: 0.6rem;
+  border: 1px solid var(--ink);
+  border-top: 0;
+  background-image: repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px 100%);
+  background-size: calc(100% / 31) 55%;
+  background-repeat: repeat-x;
+}
+
+.ruler--year .ruler__bar {
+  background-size: calc(100% / 12) 100%;
+}
+
+.ruler__bar span {
+  position: absolute;
+  top: calc(100% + 0.2rem);
+  color: var(--ink-2);
+  font-size: 0.8125rem;
+  line-height: 1;
+}
+
+.ruler__bar span:first-child {
+  left: 0;
+}
+
+.ruler__bar span:last-child {
+  right: 0;
+}
+
+.ruler__marks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ruler__mark {
+  position: absolute;
+  top: 0;
+  height: 2.1rem;
+  padding: 0 0 0 0.3rem;
+  border-left: 2px solid var(--red);
+  font-size: 0.875rem;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.ruler__mark--down {
+  top: 1.5rem;
+  display: flex;
+  align-items: flex-end;
+}
+
+.ruler__mark--left {
+  padding: 0 0.3rem 0 0;
+  border-left: 0;
+  border-right: 2px solid var(--red);
+  text-align: right;
+}
+
+.ruler__mark--down.ruler__mark--left {
+  justify-content: flex-end;
+}

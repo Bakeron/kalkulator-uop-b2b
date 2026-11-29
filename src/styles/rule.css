@@ -1,0 +1,142 @@
+/* The slide rule. Part of app.css - the order of the parts is the order of the cascade. */
+
+/* The slide rule */
+
+.rule {
+  margin: 2.25rem 0 1rem;
+  user-select: none;
+}
+
+.rule svg {
+  display: block;
+  touch-action: none;
+  overflow: visible;
+}
+
+.rule__caption {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  color: var(--ink-2);
+}
+
+.rule__solid,
+.rule__dashed {
+  display: inline-block;
+  width: 2rem;
+  border-top: 2px solid var(--ink);
+}
+
+.rule__dashed {
+  border-top-style: dashed;
+}
+
+.rule__slide {
+  fill: var(--slide);
+}
+
+.rule__base {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+
+.rule__base--dashed {
+  stroke-dasharray: 6 4;
+}
+
+.rule__tick {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.rule__num {
+  font-family: "osifont", sans-serif;
+  font-size: 15px;
+  fill: var(--ink);
+}
+
+.rule__cursor,
+.rule__offer {
+  cursor: ew-resize;
+  outline: none;
+}
+
+.rule__cursor > *,
+.rule__offer > *,
+.rule__reading > * {
+  transition: all var(--t) var(--ease);
+}
+
+.is-dragging .rule__cursor > *,
+.is-dragging .rule__offer > *,
+.is-dragging .rule__reading > * {
+  transition: none;
+}
+
+.rule__hair {
+  stroke: var(--red);
+  stroke-width: 2;
+}
+
+.rule__grip {
+  fill: transparent;
+  stroke: var(--red);
+  stroke-width: 1;
+}
+
+.rule__focus {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-dasharray: 3 3;
+}
+
+.rule__value {
+  font-size: 16px;
+  font-weight: 700;
+  fill: var(--red);
+  paint-order: stroke;
+  stroke: var(--bg);
+  stroke-width: 6px;
+  stroke-linejoin: round;
+}
+
+.rule__knockout {
+  fill: var(--bg);
+}
+
+.rule__marker {
+  fill: var(--ink);
+}
+
+.rule__offer-line {
+  stroke: var(--ink);
+  stroke-dasharray: 4 3;
+}
+
+.rule__label {
+  font-size: 16px;
+  font-weight: 700;
+  fill: var(--ink);
+  paint-order: stroke;
+  stroke: var(--bg);
+  stroke-width: 6px;
+  stroke-linejoin: round;
+}
+
+.rule__gap line {
+  stroke: var(--ink);
+}
+
+.rule__gap path {
+  fill: var(--ink);
+}
+
+.rule__gap-text {
+  font-size: 15px;
+  fill: var(--ink);
+  paint-order: stroke;
+  stroke: var(--bg);
+  stroke-width: 6px;
+}

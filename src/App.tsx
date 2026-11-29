@@ -3,7 +3,7 @@
  * A8): the answer in sentences first, the slide rule under it, then "skąd ta kwota" for both
  * contracts; the two amounts and the assumptions on the side.
  */
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { IS_DEMO } from "./demo";
 import type { TaxForm } from "./calc/b2b";
@@ -15,29 +15,30 @@ import { loadSpending } from "./ai/spend";
 import AiCheck from "./ui/AiCheck";
 import { onBack } from "./ui/back";
 import { SICK_PERCENT } from "./calc/uop";
-import Assumptions, { assumptionSentences } from "./ui/Assumptions";
+import Assumptions, { assumptionSentences, NumField } from "./ui/Assumptions";
 import Breakdown from "./ui/Breakdown";
 import FirstSteps, { GUIDE_URL, HOME_EVENT } from "./ui/FirstSteps";
-import { CURRENCY_SIGN, MoneyContext, fromForeign, rateNote, resultMoney, toForeign } from "./ui/currency";
-import Hint, { type HintText } from "./ui/Hint";
+import { MoneyContext, rateNote, resultMoney } from "./ui/currency";
 import { MAIN_HINTS } from "./ui/hints";
 import Knowledge from "./ui/Knowledge";
-import { motionReduced, smoothly, type Motion } from "./ui/motion";
-import { dateShort, parseZl, plural, zlWhole } from "./ui/format";
-import { b2bBreakdown, belowMinWage, hasOthers, KNOWN, profitChart, uopBreakdown, type Known, type Scenario } from "./ui/model";
+import { smoothly } from "./ui/motion";
+import { dateShort, plural } from "./ui/format";
+import { b2bBreakdown, belowMinWage, hasOthers, profitChart, rateUnit, uopBreakdown, type Known, type Scenario } from "./ui/model";
 import MonthTable from "./ui/MonthTable";
+import Notes from "./ui/Notes";
+import { warningsOf } from "./ui/warnings";
 import ProfitChart from "./ui/ProfitChart";
 import { fetchFx, fetchNewActs, fetchRatesFiles, loadKept, mergeFiles, saveKept, type Currency, type FxRate, type Kept } from "./ui/refresh";
 import { downloadPdf, pdfName, reportOf } from "./ui/pdf";
 import Reveal from "./ui/Reveal";
 import { fadeSwap } from "./ui/fade";
 import Rolling from "./ui/Rolling";
-import { RATES_FILES, fileOn, ratesFor, rulesOptions, upcomingChanges, type RulesOption } from "./ui/rules";
-import { fromLink, loadLast, loadSaved, MONEY_MAX, saveLast, shareLink, storeSaved, withSaved, type SavedScenario } from "./ui/saved";
-import { formatZl } from "./calc/money";
+import { scrollWithin } from "./ui/scroll";
+import { RATES_FILES, fileOn, ratesFor, rulesOptions, upcomingChanges } from "./ui/rules";
+import { fromLink, linkBroken, loadLast, loadSaved, rulesFromLink, rulesInLink, saveLast, shareLink, storeSaved, withSaved, type SavedScenario } from "./ui/saved";
 import Plate, { type PlateField } from "./ui/Plate";
 import Scenarios from "./ui/Scenarios";
-import Settings, { type Section, type SettingsOpen, type Theme } from "./ui/Settings";
+import Settings, { type Section, type SettingsOpen } from "./ui/Settings";
 import SlideRule from "./ui/SlideRule";
 import Tabs from "./ui/Tabs";
 import Sources, { type RefreshReport } from "./ui/Sources";
@@ -45,53 +46,14 @@ import { useCalculation } from "./ui/useCalculation";
 import UpcomingChanges from "./ui/UpcomingChanges";
 import { yearTape } from "./ui/year";
 import YearTape from "./ui/YearTape";
+import { DerivedField, MoneyField, RATE_UNIT } from "./ui/fields";
+import { isoDay, useKeptChoice, useMotion, useNarrow, useTheme, useToday } from "./ui/hooks";
+import { CheckIcon, Gear, GuideIcon, SaveIcon } from "./ui/icons";
+import { KnownSwitch, RulesSwitch } from "./ui/switches";
 
 function formLong(form: TaxForm, ryczaltRate: number | null): string {
   if (form === "ryczalt") return `na ryczałcie ${((ryczaltRate ?? 1200) / 100).toLocaleString("pl-PL")}%`;
   return { skala: "na skali podatkowej", liniowy: "na podatku liniowym", ipbox: "z IP Box" }[form];
-}
-
-function useTheme(): [Theme, (t: Theme) => void] {
-  const [theme, setTheme] = useState<Theme>(() => {
-    const kept = IS_DEMO ? null : localStorage.getItem("theme");
-    return kept === "light" || kept === "dark" ? kept : "system";
-  });
-  const first = useRef(true);
-  useEffect(() => {
-    // The demo keeps nothing between visits.
-    if (!IS_DEMO) localStorage.setItem("theme", theme);
-    const apply = () => {
-      if (theme === "system") delete document.documentElement.dataset.theme;
-      else document.documentElement.dataset.theme = theme;
-    };
-    // The whole page fades to the other theme (not only the background); the first paint at once.
-    if (first.current) apply();
-    else smoothly(apply, "theme");
-    first.current = false;
-    // Android: the status and navigation bars take the same light or dark colours (MainActivity.kt).
-    const bars = (window as { AndroidBars?: { theme(dark: boolean): void } }).AndroidBars;
-    if (!bars) return;
-    const system = window.matchMedia("(prefers-color-scheme: dark)");
-    const paint = () => bars.theme(theme === "dark" || (theme === "system" && system.matches));
-    paint();
-    system.addEventListener("change", paint);
-    return () => system.removeEventListener("change", paint);
-  }, [theme]);
-  return [theme, setTheme];
-}
-
-/** "Ogranicz animacje": until the user chooses, the system setting decides (see ui/motion.ts). */
-function useMotion(): [boolean, (reduce: boolean) => void] {
-  const [motion, setMotion] = useState<Motion>(() => {
-    const kept = IS_DEMO ? null : localStorage.getItem("motion");
-    return kept === "reduce" || kept === "full" ? kept : "system";
-  });
-  if (motion === "system") delete document.documentElement.dataset.motion;
-  else document.documentElement.dataset.motion = motion;
-  useEffect(() => {
-    if (!IS_DEMO) localStorage.setItem("motion", motion);
-  }, [motion]);
-  return [motionReduced(), (reduce) => setMotion(reduce ? "reduce" : "full")];
 }
 
 /** A pointer event beside the window it was sent to (on the dimmed page around a dialog). */
@@ -100,28 +62,14 @@ const outside = (e: { clientX: number; clientY: number; currentTarget: Element }
   return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
 };
 
-const TODAY = new Date();
-/** Today as "2026-11-29" (local time) - to tell an NBP rate of an earlier day. */
-const TODAY_ISO = `${TODAY.getFullYear()}-${String(TODAY.getMonth() + 1).padStart(2, "0")}-${String(TODAY.getDate()).padStart(2, "0")}`;
-
 /** Settings carried in the address ("#s=..."), read once at the start; they win over the data kept last time. */
 const FROM_LINK = typeof location === "undefined" ? null : fromLink(location.hash);
-if (FROM_LINK) history.replaceState(null, "", location.pathname + location.search);
+/** "#s=..." that cannot be read (cut off, changed by hand) - said once above the amounts. */
+const LINK_BROKEN = typeof location !== "undefined" && linkBroken(location.hash);
+if (FROM_LINK || LINK_BROKEN) history.replaceState(null, "", location.pathname + location.search);
 
 /** The demo opened on a page of its own: the same window, standing in the middle of the page (plan A27). */
 if (IS_DEMO && typeof window !== "undefined" && window.top === window) document.documentElement.dataset.window = "";
-
-/** A choice kept between starts of the desktop app (the demo keeps nothing). */
-function useKeptChoice<T extends string>(key: string, allowed: readonly T[], fallback: T): [T, (v: T) => void] {
-  const [value, setValue] = useState<T>(() => {
-    const v = IS_DEMO ? null : localStorage.getItem(key);
-    return allowed.includes(v as T) ? (v as T) : fallback;
-  });
-  useEffect(() => {
-    if (!IS_DEMO) localStorage.setItem(key, value);
-  }, [key, value]);
-  return [value, setValue];
-}
 
 const CURRENCIES = ["PLN", "EUR", "USD"] as const;
 
@@ -129,77 +77,19 @@ const CURRENCIES = ["PLN", "EUR", "USD"] as const;
  * The rates files in use - the app's own, or newer ones from "Odśwież" - with the rules in force
  * on the day the app opens, the next year's file and what changes between them.
  */
-function useRules(remote: Kept["files"], applied: readonly Applied[]) {
+function useRules(remote: Kept["files"], applied: readonly Applied[], today: Date) {
   return useMemo(() => {
     // Proposals from "Sprawdź przepisy z AI" the user applied go on top of the files.
     const base = mergeFiles(RATES_FILES, remote);
     const files = applyAll(base, applied, newestCheck, parseRatesFile);
-    const now = fileOn(files, TODAY);
+    const now = fileOn(files, today);
     const next = files.find((f) => f.year === now.year + 1) ?? null;
-    return { base, files, options: rulesOptions(files, TODAY), now, next, changes: upcomingChanges(now, next) };
-  }, [remote, applied]);
+    return { base, files, options: rulesOptions(files, today), now, next, changes: upcomingChanges(now, next) };
+  }, [remote, applied, today]);
 }
 
-/** "Przepisy na dziś / od 1.01.2027 pewne / z projektami" above the result. */
-function RulesSwitch({ options, chosen, onChange }: { options: RulesOption[]; chosen: RulesOption; onChange: (o: RulesOption) => void }) {
-  if (options.length < 2) return null;
-  return (
-    <div className="rules">
-      <fieldset className="rules__switch">
-        <legend className="sr-only">Według jakich przepisów liczyć</legend>
-        {options.map((o) => (
-          <label key={o.key}>
-            <input type="radio" name="rules" checked={chosen === o} onChange={() => onChange(o)} />
-            <span data-text={o.label}>{o.label}</span>
-          </label>
-        ))}
-      </fieldset>
-      <Reveal show={chosen.mark !== null}>
-        {() => (
-          <p className="rules__mark" role="status">
-            <span>{chosen.mark}</span>{" "}
-            <button
-              type="button"
-              className="link"
-              onClick={(e) => {
-                // The button goes away with the change - the focus goes to the chosen "Przepisy na dziś".
-                const today = e.currentTarget.closest(".rules")?.querySelector<HTMLInputElement>("input[name='rules']");
-                onChange(options[0]!);
-                today?.focus();
-              }}
-            >
-              Wróć do przepisów na dziś
-            </button>
-          </p>
-        )}
-      </Reveal>
-    </div>
-  );
-}
-
-const KNOWN_NAME: Record<Known, string> = { obie: "obie kwoty", uop: "tylko UoP", b2b: "tylko B2B" };
-
-/** "Znam: obie kwoty / tylko UoP / tylko B2B" above the two amounts (plan A26). */
-function KnownSwitch({ known, onChange }: { known: Known; onChange: (k: Known) => void }) {
-  return (
-    <div className="known">
-      {/* A visible legend would shift the sliding line (ui/marks.ts), so the word is beside it. */}
-      <div className="known__lead">
-        <span aria-hidden="true">Znam</span>
-        <Hint term="Znam obie kwoty albo tylko jedną" hint={MAIN_HINTS.known} />
-      </div>
-      <fieldset className="rules__switch">
-        <legend className="sr-only">Które kwoty znam</legend>
-        {KNOWN.map((k) => (
-          <label key={k}>
-            <input type="radio" name="known" checked={known === k} onChange={() => onChange(k)} />
-            <span data-text={KNOWN_NAME[k]}>{KNOWN_NAME[k]}</span>
-          </label>
-        ))}
-      </fieldset>
-    </div>
-  );
-}
+const IMPOSSIBLE = "Przy tych założeniach żadna stawka B2B nie da tyle samo na rękę.";
+const IMPOSSIBLE_HOW = "Najczęściej zjadają ją koszty firmy - zmniejsz je w Założeniach albo wybierz „obie kwoty” i wpisz ofertę B2B.";
 
 /** "Założenia" is a tab only on a phone - on a wider window they stay in the left column. */
 const TABS = [
@@ -223,19 +113,6 @@ type Part = (typeof PARTS)[number]["key"];
 
 /** Order of every view, so a new one slides in from its side. */
 const viewKey = (t: Tab, p: Part) => (t === "compare" ? `compare/${p}` : t);
-
-/** The phone layout: one screen at a time with the tabs on a bar at the bottom. */
-const NARROW = "(max-width: 900px)";
-function useNarrow(): boolean {
-  const [narrow, setNarrow] = useState(() => window.matchMedia(NARROW).matches);
-  useEffect(() => {
-    const m = window.matchMedia(NARROW);
-    const on = () => setNarrow(m.matches);
-    m.addEventListener("change", on);
-    return () => m.removeEventListener("change", on);
-  }, []);
-  return narrow;
-}
 
 export default function App() {
   const [scenario, setScenario] = useState<Scenario>(() => FROM_LINK?.scenario ?? loadLast());
@@ -295,7 +172,7 @@ export default function App() {
         if (tries > 0) requestAnimationFrame(() => reach(tries - 1));
         return;
       }
-      box.scrollIntoView({ behavior: motionReduced() ? "auto" : "smooth", block: "start" });
+      scrollWithin(box, "start");
       box.querySelector<HTMLButtonElement>("button")?.focus({ preventScroll: true });
     };
     if (narrow && view !== "assume") go("assume", part);
@@ -304,7 +181,7 @@ export default function App() {
   const goRef = useRef(go);
   goRef.current = go;
   const [theme, setTheme] = useTheme();
-  const [still, setStill] = useMotion();
+  const [motion, setMotion] = useMotion();
   const [kept, setKept] = useState<Kept>(loadKept);
   const [applied, setApplied] = useState<Applied[]>(() => (IS_DEMO ? [] : loadApplied(RATES_FILES)));
   const aiDialog = useRef<HTMLDialogElement>(null);
@@ -329,8 +206,28 @@ export default function App() {
     addEventListener(HOME_EVENT, toHome);
     return () => removeEventListener(HOME_EVENT, toHome);
   }, []);
-  const { base, files, options, now: nowFile, next: nextFile, changes } = useRules(kept.files, applied);
-  const [ruleKey, setRuleKey] = useState(FROM_LINK?.rules ?? "dzis");
+  const today = useToday();
+  const { base, files, options, now: nowFile, next: nextFile, changes } = useRules(kept.files, applied, today);
+  const [ruleKey, setRuleKey] = useState(() => rulesFromLink(FROM_LINK?.rules ?? null, options)?.key ?? "dzis");
+  // Another link pasted into the open tab changes only the part after "#" - read it too (audit of
+  // functions, point 6 a).
+  const [linkNote, setLinkNote] = useState(LINK_BROKEN);
+  const optionsNow = useRef(options);
+  optionsNow.current = options;
+  useEffect(() => {
+    const read = () => {
+      const got = fromLink(location.hash);
+      if (got) {
+        setScenario(got.scenario);
+        setRuleKey(rulesFromLink(got.rules, optionsNow.current)?.key ?? "dzis");
+        setLinkNote(false);
+      } else if (linkBroken(location.hash)) setLinkNote(true);
+      else return;
+      history.replaceState(null, "", location.pathname + location.search);
+    };
+    addEventListener("hashchange", read);
+    return () => removeEventListener("hashchange", read);
+  }, []);
   const rules = options.find((o) => o.key === ruleKey) ?? options[0]!;
   const rates = ratesFor(rules, files);
   const shownFile = files.find((f) => f.year === rates.year) ?? nowFile;
@@ -354,7 +251,7 @@ export default function App() {
     });
   // A rate kept from an earlier day is renewed once a start (offline the kept one stays, with its date).
   const fxRenewed = useRef(false);
-  const fxOld = (c: Currency) => c !== "PLN" && !!kept.fx[c] && kept.fx[c]!.date < TODAY_ISO;
+  const fxOld = (c: Currency) => c !== "PLN" && !!kept.fx[c] && kept.fx[c]!.date < isoDay(today);
   // Another currency chosen after a failure: try again.
   useEffect(() => setFxFailed(false), [currency, rateCurrency]);
   useEffect(() => {
@@ -381,12 +278,12 @@ export default function App() {
   const [report, setReport] = useState<RefreshReport | null>(null);
   const refresh = async () => {
     setRefreshing(true);
-    const [got, fx] = await Promise.allSettled([fetchRatesFiles(TODAY), fetchFx()]);
+    const [got, fx] = await Promise.allSettled([fetchRatesFiles(today), fetchFx()]);
     const remote = got.status === "fulfilled" ? got.value.files : kept.files;
     const merged = mergeFiles(RATES_FILES, remote);
     const before = new Map(files.map((f) => [f.year, newestCheck(f)]));
     const fresh = merged.filter((f) => newestCheck(f) > (before.get(f.year) ?? ""));
-    const since = newestCheck(fileOn(merged, TODAY));
+    const since = newestCheck(fileOn(merged, today));
 
     let ratesText: string;
     if (got.status === "rejected") ratesText = "Plik stawek: nie udało się pobrać (brak sieci albo błąd serwera) - zostają dotychczasowe stawki.";
@@ -434,7 +331,7 @@ export default function App() {
   const derivedUop = known === "b2b" ? (derived?.side === "uop" ? derived.amount : scenario.uopGross) : null;
   const derivedB2b = known === "uop" ? (derived?.side === "b2b" ? derived.amount : scenario.b2bRate) : null;
   const setKnown = (k: Known) => smoothly(() => flushSync(() => setScenario((s) => ({ ...s, known: k }))));
-  // "Wpisz sam": back to both amounts, starting from the computed one.
+  // "Wpisz kwotę": back to both amounts, starting from the computed one.
   const takeOver = (change: Partial<Scenario>) => {
     smoothly(() => flushSync(() => setScenario((s) => ({ ...s, ...change, known: "obie" }))));
     // The button is gone - the focus goes into the field that took its place.
@@ -447,14 +344,16 @@ export default function App() {
   const pensionGap = pensionMonthly.uop - pensionMonthly.b2b;
   const pensionText =
     pensionGap > 0
-      ? `Emerytura: na umowie o pracę na Twoje konto w ZUS trafia ${money.whole(pensionMonthly.uop)} składek emerytalnych miesięcznie, na B2B ${money.whole(pensionMonthly.b2b)}. Żeby to wyrównać, odkładaj sam ok. ${money.whole(pensionGap)} miesięcznie - tej kwoty nie ma w wyliczeniu.`
+      ? `Emerytura: na umowie o pracę na Twoje konto w ZUS trafia ${money.whole(pensionMonthly.uop)} składek emerytalnych miesięcznie, na B2B ${money.whole(pensionMonthly.b2b)}. Żeby to wyrównać, odkładaj na własną rękę ok. ${money.whole(pensionGap)} miesięcznie - tej kwoty nie ma w wyliczeniu.`
       : `Emerytura: na B2B na Twoje konto w ZUS trafia tyle samo albo więcej składek emerytalnych (${money.whole(pensionMonthly.b2b)} miesięcznie) niż na umowie o pracę.`;
-  const derivedText =
-    known === "uop"
+  // Only UoP known and no B2B rate is enough (audit of functions, point 4 a): one sentence instead
+  // of numbers computed at the old rate.
+  const impossible = known === "uop" && derived?.amount === null;
+  const derivedText = impossible
+    ? [IMPOSSIBLE, IMPOSSIBLE_HOW]
+    : known === "uop"
       ? [
-          derived?.amount === null
-            ? "Na B2B nie da się wyjść tak samo - nawet bardzo wysoka stawka nie wystarczy."
-            : `Na B2B weź co najmniej ${money.whole(amounts.b2bRate)} netto na fakturze.`,
+          `Na B2B weź co najmniej ${money.whole(amounts.b2bRate)} netto na fakturze.`,
           `Wtedy masz tyle samo, co na umowie o pracę: na rękę i w korzyściach. ${extrasText}${b2bNeeded !== null && b2bNeeded !== amounts.b2bRate ? ` Licząc tylko na rękę, wystarczy ${money.whole(b2bNeeded)}.` : ""}`,
         ]
       : known === "b2b"
@@ -465,6 +364,7 @@ export default function App() {
         : null;
   const days = c.days;
   const others = hasOthers(scenario);
+  const notes = warningsOf(result, scenario, rates);
 
   // Named scenarios on the device (the demo keeps them only until the page is closed).
   const [saved, setSaved] = useState<SavedScenario[]>(loadSaved);
@@ -494,24 +394,46 @@ export default function App() {
         answer: answerText,
         uopGross: amounts.uopGross,
         b2bRate: amounts.b2bRate,
+        b2bUnit: scenario.rateKind === "miesieczna" ? null : { label: RATE_UNIT[scenario.rateKind].label, amount: unit.toUnit(amounts.b2bRate) },
+        employer: c.employer,
         derived: derived?.side ?? null,
         uop: c.uop,
         b2b: b2bShown,
         b2bTitle: `B2B ${formLong(formShown, scenario.b2b.ryczaltRate)}`,
+        impossible,
         form: formShown,
         assumptions: assumptionSentences(scenario, c.b2b.best, rates.year),
+        warnings: notes.map((w) => w.text),
         money,
         rateNote: note,
-        link: shareLink(scenario, rules.key),
+        link: shareLink(scenario, rulesInLink(rules)),
         sickPercent: scenario.sickDays > 0 ? SICK_PERCENT[scenario.sickKind] : null,
       }),
       pdfName(new Date()),
     );
 
+  // The B2B rate in the unit it is typed in (a month, a day, an hour - audit of functions, point 2 a).
+  const unit = rateUnit(scenario, rates.year);
   // The parts of the window, put together below for a wide window or a phone (plan A27).
   const amountsPart = (
     <div className="amounts">
       <h1 className="side__title">Porównaj dwie oferty</h1>
+      <Reveal show={linkNote}>{() => (
+        <p className="answer__note link-note" role="status">
+          Link z ustawieniami jest uszkodzony (ucięty albo zmieniony) - otwarte są ostatnie dane.{" "}
+          <button
+            type="button"
+            className="link"
+            onClick={() => {
+              // The note goes away - the focus goes to the first amount.
+              setLinkNote(false);
+              document.querySelector<HTMLInputElement>(".amounts input")?.focus();
+            }}
+          >
+            Zamknij
+          </button>
+        </p>
+      )}</Reveal>
       <KnownSwitch known={known} onChange={setKnown} />
       {known === "b2b" ? (
         <DerivedField
@@ -532,33 +454,46 @@ export default function App() {
       )}
       {known === "uop" ? (
         <DerivedField
-          label="B2B - netto na fakturze miesięcznie"
+          label={`B2B - netto na fakturze ${RATE_UNIT[scenario.rateKind].label}`}
           hint="bez VAT"
           explain={MAIN_HINTS.b2bRate}
-          value={derivedB2b}
+          value={derivedB2b === null ? null : unit.toUnit(derivedB2b)}
           currency={rateCurrency}
           rate={fxOf(rateCurrency)}
           onTake={() => takeOver({ b2bRate: derivedB2b ?? scenario.b2bRate })}
         />
       ) : (
         <MoneyField
-          label="B2B - netto na fakturze miesięcznie"
+          label={`B2B - netto na fakturze ${RATE_UNIT[scenario.rateKind].label}`}
           hint="bez VAT"
           explain={MAIN_HINTS.b2bRate}
-          value={scenario.b2bRate}
-          onChange={(b2bRate) => setScenario({ ...scenario, b2bRate })}
+          value={unit.toUnit(scenario.b2bRate)}
+          onChange={(v) => setScenario({ ...scenario, b2bRate: unit.toMonth(v) })}
           currency={rateCurrency}
           rate={fxOf(rateCurrency)}
           onCurrency={setRateCurrency}
           fxNote={fxWait(rateCurrency, "stawka")}
+          rateKind={scenario.rateKind}
+          onRateKind={(rateKind) => setScenario({ ...scenario, rateKind })}
+          note={scenario.rateKind === "miesieczna" ? null : `= ${money.whole(scenario.b2bRate)} w przeciętnym miesiącu ${rates.year} roku`}
         />
       )}
+      <Reveal show={scenario.rateKind === "godzinowa"}>{() => (
+        <NumField
+          label="Godzin na fakturze dziennie"
+          value={scenario.hoursPerDay}
+          min={1}
+          max={24}
+          unit="godz."
+          onChange={(hoursPerDay) => setScenario((s) => ({ ...s, b2bRate: rateUnit({ ...s, hoursPerDay }, rates.year).toMonth(rateUnit(s, rates.year).toUnit(s.b2bRate)), hoursPerDay }))}
+        />
+      )}</Reveal>
     </div>
   );
 
   const assumptions = (
     <>
-      <Assumptions scenario={scenario} best={c.b2b.best} year={rates.year} rates={rates} onChange={setScenario} />
+      <Assumptions scenario={scenario} best={c.b2b.best} year={rates.year} rates={rates} marks={new Set(notes.map((w) => w.group))} onChange={setScenario} />
       <Scenarios
         saved={saved}
         onSave={(name) => storeList(withSaved(saved, name, scenario, new Date()))}
@@ -571,7 +506,7 @@ export default function App() {
           if (lastDeleted) storeList(lastDeleted);
           setLastDeleted(null);
         }}
-        link={() => shareLink(scenario, rules.key)}
+        link={() => shareLink(scenario, rulesInLink(rules))}
         onPdf={makePdf}
       />
     </>
@@ -604,6 +539,16 @@ export default function App() {
       ? [{ label: "Dni pracy w roku, żeby mieć tyle samo", value: `UoP ${days.uopWorked} · B2B ${days.b2bNeeded}`, unit: plural(days.b2bNeeded, "dzień", "dni", "dni") }]
       : []),
     {
+      label: "Koszt dla firmy miesięcznie",
+      value: (
+        <>
+          UoP <Rolling text={money.whole(Math.round(c.employer.uopYear / 12))} /> · B2B <Rolling text={money.whole(Math.round(c.employer.b2bYear / 12))} />
+        </>
+      ),
+      unit: "średnio - pensja ze składkami pracodawcy i PPK, faktury bez VAT",
+      wide: true,
+    },
+    {
       label: "B2B liczone",
       value: formLong(formShown, scenario.b2b.ryczaltRate),
       unit: scenario.form === null ? "- najkorzystniej przy tych kwotach" : undefined,
@@ -622,10 +567,10 @@ export default function App() {
         {
           label: "PPK i benefity z umowy o pracę",
           value: extrasMonthly.uop > 0 ? <Rolling text={money.whole(extrasMonthly.uop)} /> : "brak w założeniach",
-          unit: extrasMonthly.uop > 0 ? "miesięcznie - na B2B opłacasz sam" : undefined,
+          unit: extrasMonthly.uop > 0 ? "miesięcznie - na B2B opłacasz je z własnej kieszeni" : undefined,
         },
         {
-          label: "Emerytura - odkładaj sam",
+          label: "Emerytura - odkładaj na własną rękę",
           value: pensionGap > 0 ? <Rolling text={money.whole(pensionGap)} /> : "nie trzeba",
           unit: pensionGap > 0 ? "miesięcznie, poza wyliczeniem" : "- na B2B tyle samo składek albo więcej",
         },
@@ -651,8 +596,8 @@ export default function App() {
           <>
             <h2 id="answer" className="answer" aria-live="polite" aria-atomic="true">
               {known === "uop" ? (
-                derived?.amount === null ? (
-                  derivedText[0]
+                impossible ? (
+                  IMPOSSIBLE
                 ) : (
                   <>
                     Na B2B weź co najmniej <Rolling className="answer__num" text={money.whole(amounts.b2bRate)} /> netto na fakturze.
@@ -678,7 +623,8 @@ export default function App() {
             </h2>
           </>
         )}
-        <Plate fields={resultFields} label="Wynik w liczbach" />
+        {impossible ? <p className="answer__more">{IMPOSSIBLE_HOW}</p> : <Plate fields={resultFields} label="Wynik w liczbach" />}
+        <Notes list={notes} />
         <p className="answer__note">
           Średnio w miesiącu, cały rok {rates.year} z urlopem i chorobą.
           {derivedText && " Wyrównane: tyle samo na rękę i w korzyściach."}
@@ -702,14 +648,14 @@ export default function App() {
         )}
 
         {/* Moving the computed amount on the rule means typing it - back to both amounts. */}
-        <SlideRule
+        {!impossible && <SlideRule
           model={model}
           uopGross={amounts.uopGross}
           b2bRate={amounts.b2bRate}
           b2bNeeded={b2bNeeded}
           onUop={(uopGross) => setScenario((s) => ({ ...s, uopGross, known: s.known === "b2b" ? "obie" : s.known }))}
           onB2b={(b2bRate) => setScenario((s) => ({ ...s, b2bRate, known: s.known === "uop" ? "obie" : s.known }))}
-        />
+        />}
       </div>
     ) : part === "skad" ? (
       <div className="panel" role="tabpanel" id="panel-skad" aria-labelledby="part-skad">
@@ -737,6 +683,23 @@ export default function App() {
             .join("; ")}
           data={b2bBreakdown(b2bShown)}
           form={formShown}
+        />
+        <h3 className="section-title">Ile kosztujesz firmę</h3>
+        <p className="answer__note">Pracodawca płaci więcej niż brutto - dolicza swoje składki i PPK, a za urlop i chorobę płaci, choć nie pracujesz. Klient na B2B płaci tylko faktury.</p>
+        <Plate
+          label="Koszt dla firmy"
+          fields={[
+            { label: "Umowa o pracę - w roku", value: money.whole(c.employer.uopYear), unit: `w tym ${money.whole(c.employer.uopPaidAbsence)} za urlop i chorobę` },
+            { label: "B2B - faktury w roku", value: money.whole(c.employer.b2bYear), unit: "bez VAT" },
+            { label: "Umowa o pracę - za dzień pracy", value: money.whole(c.employer.uopPerWorkedDay), unit: `${c.employer.uopWorkedDays} ${plural(c.employer.uopWorkedDays, "dzień", "dni", "dni")} pracy` },
+            { label: "B2B - za dzień pracy", value: money.whole(c.employer.b2bPerWorkedDay), unit: `${c.employer.b2bWorkedDays} ${plural(c.employer.b2bWorkedDays, "dzień", "dni", "dni")} pracy` },
+            {
+              label: c.employer.diffYear >= 0 ? "Umowa o pracę kosztuje firmę więcej o" : "B2B kosztuje firmę więcej o",
+              value: money.whole(Math.abs(c.employer.diffYear)),
+              unit: "w roku",
+              wide: true,
+            },
+          ]}
         />
       </div>
     ) : part === "stawka" ? (
@@ -899,8 +862,8 @@ export default function App() {
           onClose={closeSettings}
           theme={theme}
           onTheme={setTheme}
-          still={still}
-          onStill={setStill}
+          motion={motion}
+          onMotion={setMotion}
           currency={currency}
           onCurrency={setCurrency}
           fxFailed={fxFailed}
@@ -959,7 +922,7 @@ export default function App() {
 
       {/* The answer stays in sight on a phone wherever the result itself is not on the screen. */}
       <div className="dock" aria-hidden="true" hidden={!narrow || home}>
-        {even ? "Tyle samo na rękę" : <>B2B: <Rolling text={`${diffMonthly > 0 ? "+" : "-"}${money.whole(Math.abs(diffMonthly))}`} /> miesięcznie na rękę</>}
+        {impossible ? "Żadna stawka B2B nie wystarczy" : even ? "Tyle samo na rękę" : <>B2B: <Rolling text={`${diffMonthly > 0 ? "+" : "-"}${money.whole(Math.abs(diffMonthly))}`} /> miesięcznie na rękę</>}
         {rules.mark && ` (przepisy ${rules.year}${rules.variant === "z-projektami" ? " z projektami" : ""})`}
       </div>
 
@@ -968,209 +931,5 @@ export default function App() {
       <FirstSteps linksIn={footSlot} />
     </div>
     </MoneyContext.Provider>
-  );
-}
-
-/** "Zapisz i udostępnij": an arrow into a tray, drawn like the rest. */
-function SaveIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="square">
-      <path d="M4 14v6.5h16V14" />
-      <g className="top__move">
-        <path d="M12 3.5v11" />
-        <path d="M8 11l4 4 4-4" />
-      </g>
-    </svg>
-  );
-}
-
-/** "Sprawdź przepisy z AI": a magnifier over two lines of a regulation. */
-function CheckIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="square">
-      <path d="M3.5 6h7M3.5 10h4M3.5 14h5" />
-      <g className="top__move">
-        <circle cx="14.5" cy="11" r="5" />
-        <path d="M18 14.5l3.5 3.5" />
-      </g>
-    </svg>
-  );
-}
-
-/** "Instrukcja": an open book with a spine. */
-function GuideIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="square" strokeLinejoin="miter">
-      <path d="M12 7v12.5" />
-      <path className="top__move" d="M12 7c-2-1.5-5-2-8.5-1.5v12.5c3.5-.5 6.5 0 8.5 1.5" />
-      <path d="M12 7c2-1.5 5-2 8.5-1.5v12.5c-3.5-.5-6.5 0-8.5 1.5" />
-    </svg>
-  );
-}
-
-/** The gear of "Ustawienia", drawn with a thin line like the rest of the drawing. */
-function Gear() {
-  const teeth = Array.from({ length: 8 }, (_, i) => i * 45);
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="square">
-      <circle cx="12" cy="12" r="6.5" />
-      <circle cx="12" cy="12" r="2.5" />
-      {teeth.map((deg) => (
-        <line key={deg} x1="12" y1="2.5" x2="12" y2="5.5" transform={`rotate(${deg} 12 12)`} />
-      ))}
-    </svg>
-  );
-}
-
-interface MoneyProps {
-  label: string;
-  hint?: string;
-  value: Money;
-  onChange: (v: Money) => void;
-  /** The B2B rate can be typed in euro or dollars - converted to złoty at the NBP mid rate. */
-  currency?: Currency;
-  rate?: FxRate | null;
-  onCurrency?: (c: Currency) => void;
-  /** Said under the field while the rate is missing. */
-  fxNote?: string | null;
-  /** A quiet remark under the field, e.g. a salary below the minimum wage. */
-  note?: string | null;
-}
-
-function MoneyField(props: MoneyProps & { explain: HintText }) {
-  // The "?" sits outside the <label>, so a tap on it does not move the focus into the field.
-  return (
-    <div className="hinted">
-      <MoneyInput {...props} />
-      <Hint term={props.label} hint={props.explain} />
-    </div>
-  );
-}
-
-function MoneyInput({ label, hint, value, onChange, currency = "PLN", rate = null, onCurrency, fxNote, note }: MoneyProps) {
-  const [text, setText] = useState<string | null>(null);
-  // Without the rate the field stays in złoty.
-  const fx = currency !== "PLN" && rate ? rate : null;
-  const own = fx ? Math.round(toForeign(value, fx) / 100) * 100 : value;
-  // Grosze typed in stay visible after leaving the field (the calculation uses them).
-  const shown = text ?? (own % 100 ? formatZl(own) : zlWhole(own)).replace(/\s*zł$/, "");
-  const typed = text === null ? null : parseZl(text);
-  const toZl = (amount: Money) => (fx ? fromForeign(amount, fx) : amount);
-  const tooBig = typed !== null && toZl(typed) > MONEY_MAX;
-  const invalid = text !== null && (typed === null || tooBig);
-  // The field's name is its label alone; the error and the notes below describe it (only while shown).
-  const id = useId();
-  const described = [
-    invalid && `${id}-err`,
-    fx !== null && !invalid && `${id}-fx`,
-    !!fxNote && `${id}-fxnote`,
-    !!note && !invalid && `${id}-note`,
-  ].filter(Boolean).join(" ");
-  return (
-    <label className="money">
-      <span className="money__label" id={`${id}-label`}>
-        {label}
-        {hint && <span className="money__hint"> ({hint})</span>}
-      </span>
-      <span className="money__box">
-        <input
-          inputMode="decimal"
-          value={shown}
-          aria-invalid={invalid}
-          aria-labelledby={`${id}-label`}
-          aria-describedby={described || undefined}
-          onChange={(e) => {
-            setText(e.target.value);
-            const v = parseZl(e.target.value);
-            if (v !== null && toZl(v) <= MONEY_MAX) onChange(toZl(v));
-          }}
-          onBlur={() => setText(null)}
-        />
-        {!onCurrency && <span className="money__unit">zł</span>}
-        {onCurrency && (
-        <select
-          className="money__currency"
-          aria-label={`Waluta: ${label}`}
-          value={currency}
-          onChange={(e) => {
-            setText(null);
-            onCurrency(e.target.value as Currency);
-          }}
-        >
-          {(["PLN", "EUR", "USD"] as const).map((c) => (
-            <option key={c} value={c}>
-              {CURRENCY_SIGN[c]}
-            </option>
-          ))}
-        </select>
-        )}
-      </span>
-      <Reveal inline show={invalid}>
-        <span className="money__error" id={`${id}-err`}>{tooBig ? `Najwyżej ${zlWhole(MONEY_MAX)}.` : "Wpisz kwotę cyframi, np. 12 000."}</span>
-      </Reveal>
-      <Reveal inline show={fx !== null && !invalid}>
-        {() => (
-          <span className="money__fx" id={`${id}-fx`}>
-            = {zlWhole(value)} po kursie NBP z {dateShort(fx!.date)}
-          </span>
-        )}
-      </Reveal>
-      <Reveal inline show={!!fxNote}>
-        <span className="money__fx" id={`${id}-fxnote`}>{fxNote}</span>
-      </Reveal>
-      <Reveal inline show={!!note && !invalid}>
-        <span className="money__fx" id={`${id}-note`}>{note}</span>
-      </Reveal>
-    </label>
-  );
-}
-
-interface DerivedProps {
-  label: string;
-  hint?: string;
-  explain: HintText;
-  /** The computed amount in złoty; `null` = no amount is enough. */
-  value: Money | null;
-  currency?: Currency;
-  rate?: FxRate | null;
-  /** A quiet remark under the amount, e.g. a salary below the minimum wage. */
-  note?: string | null;
-  onTake: () => void;
-}
-
-/**
- * The amount the person does not know (plan A26): a result in place of the field, its digits
- * rolling like the answer, with "Wpisz sam" to type it again (from the computed amount).
- */
-function DerivedField({ label, hint, explain, value, currency = "PLN", rate = null, note, onTake }: DerivedProps) {
-  const fx = currency !== "PLN" && rate ? rate : null;
-  const id = useId();
-  const shown = value === null ? null : zlWhole(fx ? Math.round(toForeign(value, fx) / 100) * 100 : value).replace(/\s*zł$/, "");
-  return (
-    <div className="hinted">
-      <div className="money money--derived">
-        <span className="money__label" id={id}>
-          {label}
-          {hint && <span className="money__hint"> ({hint})</span>}
-        </span>
-        <span className="money__box money__box--derived">
-          <output className="money__out" aria-labelledby={id}>
-            {shown === null ? "nie da się" : <Rolling text={shown} />}
-          </output>
-          <span className="money__unit">{fx ? CURRENCY_SIGN[currency] : "zł"}</span>
-        </span>
-        <span className="money__fx">
-          Wyliczone: tyle samo na rękę i te same korzyści.
-          {fx && value !== null && ` = ${zlWhole(value)} po kursie NBP z ${dateShort(fx.date)}.`}
-        </span>
-        <Reveal inline show={!!note}>
-          <span className="money__fx">{note}</span>
-        </Reveal>
-        <button type="button" className="link money__take" onClick={onTake}>
-          Wpisz sam
-        </button>
-      </div>
-      <Hint term={label} hint={explain} />
-    </div>
   );
 }

@@ -1,0 +1,77 @@
+/* Tabs of the result column, the parts of "Porównanie" and the phone's tab bar. Part of app.css - the order of the parts is the order of the cascade. */
+
+/* Tabs of the result column: a line under the chosen one, like the theme switch. */
+.tabs {
+  display: flex;
+  /* All tabs stay on the screen at 360 dp with the largest system text - in two rows if needed. */
+  flex-wrap: wrap;
+  column-gap: 1.5rem;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+/* The parts of "Porównanie": a second, quieter row - smaller text, a dotted line. */
+.parts {
+  padding-bottom: 1rem;
+}
+
+.tabs--parts {
+  column-gap: 1.25rem;
+  margin: 0;
+  border-bottom-style: dotted;
+}
+
+.tabs--parts button {
+  padding: 0.3rem 0 0.4rem;
+  font-size: 1rem;
+}
+
+/* The phone's tab bar at the bottom of the screen; the line over the chosen one, at the top. */
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0 -1rem;
+  padding: 0 0.25rem env(safe-area-inset-bottom);
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.nav button {
+  /* Wrapped by the longest word, not the whole label: "Co warto wiedzieć" takes two lines
+     instead of pushing "Źródła" to a second row; with very large text the bar takes two rows. */
+  flex: 1 1 min-content;
+  min-height: 48px;
+  padding: 0.4rem 0.375rem;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 0.875rem;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+  transition: color var(--t) var(--ease);
+}
+
+.tabs button {
+  transition: color var(--t) var(--ease);
+  padding: 0.5rem 0 0.6rem;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 1.125rem;
+  cursor: pointer;
+}
+
+/* Under the pointer an option not chosen darkens, smoothly. */
+.tabs button:not([aria-selected="true"]):hover,
+.nav button:not([aria-selected="true"]):hover {
+  color: var(--ink);
+}
+
+@keyframes panel-in {
+  from {
+    opacity: 0;
+  }
+}
