@@ -1,10 +1,19 @@
 # Kalkulator UoP i B2B
 
+[![Testy](https://github.com/Bakeron/kalkulator-uop-b2b/actions/workflows/tests.yml/badge.svg)](https://github.com/Bakeron/kalkulator-uop-b2b/actions/workflows/tests.yml)
+
 [English summary below](#in-english)
 
 Kalkulator, który porównuje umowę o pracę z B2B. Pokazuje, ile naprawdę zostaje po uwzględnieniu urlopu, chorobowego i ZUS-u.
 
-**Stan:** w budowie. Moduł obliczeń z testami jest gotowy dla przepisów 2026 i 2027. Ekran główny powstaje, a po nim demo w przeglądarce i wersja na Androida.
+<p>
+  <img src="docs/readme-pc.png" width="70%" alt="Okno na komputerze w jasnym motywie. Po lewej kwoty obu ofert, po prawej wynik „B2B daje o 2 083 zł miesięcznie więcej na rękę” i podziałka z pensją">
+  <img src="docs/readme-telefon.png" width="23%" alt="Ten sam kalkulator na telefonie w ciemnym motywie, z dolnym paskiem zakładek">
+</p>
+
+**Demo w przeglądarce:** [szymonbakonis.pl/kalkulator-uop-b2b](https://szymonbakonis.pl/kalkulator-uop-b2b/) (pełna aplikacja bez AI). Instrukcja ze zrzutami ekranu jest w [demie](https://szymonbakonis.pl/kalkulator-uop-b2b/instrukcja/).
+
+**Stan:** w budowie. Obliczenia dla przepisów 2026 i 2027 są gotowe i w pełni pokryte testami. Aplikacja na Windows działa, a wersja na Androida jest sprawdzona na emulatorze i czeka na test na telefonie. Gotowych wydań do pobrania jeszcze nie ma.
 
 ## Co umie
 
@@ -15,6 +24,8 @@ Kalkulator, który porównuje umowę o pracę z B2B. Pokazuje, ile naprawdę zos
 - Liczy kilka umów naraz, np. dwie umowy o pracę, zlecenie, dzieło albo B2B obok etatu. Uwzględnia też ulgę na dzieci.
 - Pokazuje każdy miesiąc osobno, bo progi podatkowe i limit składek zmieniają wynik w ciągu roku.
 - Przy każdej stawce ma źródło i status, np. „pewne”, „uchwalone” albo „projekt”. Zmiany, które jeszcze nie weszły w życie, można włączyć osobno.
+- Zapisuje kilka porównań na urządzeniu. Wynik można pobrać jako PDF albo przekazać linkiem do dema.
+- Sprawdza z pomocą Claude, czy stawki w aplikacji są aktualne. Każdą proponowaną zmianę pokazuje ze źródłem i cytatem, a zastosować ją może tylko użytkownik.
 
 ## Skąd są stawki
 
@@ -26,7 +37,7 @@ To symulacja, nie porada podatkowa. Obliczenia odtwarzają przepisy dokładnie, 
 
 ## Prywatność
 
-Kwoty wpisane w kalkulatorze zostają na urządzeniu. Aplikacja nie ma analityki ani reklam.
+Kwoty wpisane w kalkulatorze zostają na urządzeniu. Aplikacja nie ma analityki ani reklam. Przycisk „Odśwież” pobiera tylko publiczne dane, czyli plik stawek, nowe akty z API Sejmu i kurs NBP. Sprawdzanie przepisów z AI wysyła do Anthropic samo pytanie o przepisy i obecne stawki, bez kwot użytkownika. Klucz API leży w sejfie systemu (Menedżer poświadczeń Windows, Keystore Androida), a nie w pliku.
 
 ## Instalacja
 
@@ -46,6 +57,8 @@ npm run dev                       # sam interfejs w przeglądarce, http://localh
 npm run tauri dev                 # aplikacja na Windows
 npm test                          # testy obliczeń
 npm run coverage                  # testy z pokryciem modułu obliczeń
+npm run test:look                 # wygląd w Chrome, jasny i ciemny motyw, komputer i telefon
+npm run test:rust                 # testy zaplecza w Rust
 node --test "scripts/*.test.mjs"  # testy automatu sprawdzającego nowe akty
 npm run tauri build               # instalator w src-tauri/target/release/bundle/nsis
 ```
@@ -53,6 +66,15 @@ npm run tauri build               # instalator w src-tauri/target/release/bundle
 ## Technologie
 
 Tauri 2, React, TypeScript i Vitest. Obliczenia to osobny moduł bez interfejsu (`src/calc`), w pełni pokryty testami. Kwoty są liczone w groszach, żeby uniknąć błędów zaokrągleń. Testy idą na GitHubie po każdej zmianie.
+
+Główne części kodu leżą w kilku folderach.
+
+- `src/calc` - obliczenia bez interfejsu (umowa o pracę, B2B, kilka umów naraz, porównanie, kalendarz dni pracy).
+- `src/rates` - stawki na 2026 i 2027 w JSON, każda ze źródłem i statusem.
+- `src/ui` - interfejs w React. Obliczenia idą w osobnym wątku (Web Worker), więc suwak i pola nie zacinają się.
+- `src/ai` - sprawdzanie przepisów z Claude i licznik wydatków na AI.
+- `src-tauri` - zaplecze w Rust, czyli klucz API w sejfie systemu, zapytania do AI i instalator Windows.
+- `scripts` - automat nowych aktów prawnych, budowa dema, zrzuty do instrukcji i test wyglądu.
 
 ## Jak powstało z Claude Code
 
@@ -85,4 +107,4 @@ Kalkulator UoP i B2B is a desktop calculator that compares a Polish employment c
 - It finds the B2B rate that gives the same net income as a given salary, and the other way round.
 - Every rate has a source and a status. A daily GitHub workflow watches the Sejm legal acts API and opens an issue when a relevant act is published.
 
-Tech: Tauri 2, React, TypeScript, Vitest (calculation module with 100% coverage). Work in progress, Windows first, Android and a web demo later. The app is in Polish and the full description is above. MIT license.
+Tech: Tauri 2, React, TypeScript, Vitest (calculation module with 100% coverage). Work in progress, Windows first, Android later. Web demo: [szymonbakonis.pl/kalkulator-uop-b2b](https://szymonbakonis.pl/kalkulator-uop-b2b/). The app is in Polish and the full description is above. MIT license.
