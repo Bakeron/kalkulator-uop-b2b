@@ -239,8 +239,9 @@ const SHOTS = [
       await settings(p);
       await mark(p, [
         [p.locator("dialog[open] .settings__tabs"), 1],
-        [p.locator("dialog[open] .theme"), 2],
-        [p.locator("dialog[open] .set-check").first(), 3],
+        [p.locator("dialog[open] .theme").first(), 2],
+        // "Animacje" - three choices like the theme (audit of functions 29.11.2026, point 8 a).
+        [p.locator("dialog[open] .theme").nth(1), 3],
       ]);
     },
   },

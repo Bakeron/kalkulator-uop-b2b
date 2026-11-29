@@ -20,7 +20,9 @@ Kalkulator, który porównuje umowę o pracę z B2B. Pokazuje, ile naprawdę zos
 - Porównuje umowę o pracę i B2B dla tej samej osoby, w roku 2026 albo 2027.
 - Na umowie o pracę liczy urlop, chorobowe, PPK, koszty autorskie i dodatki od pracodawcy.
 - Na B2B liczy skalę, podatek liniowy, ryczałt i IP Box. Uwzględnia etapy ZUS od ulgi na start do pełnych składek, VAT i koszty firmy, także samochód.
-- Szuka stawki B2B, przy której zostaje tyle samo co na etacie, i odwrotnie.
+- Szuka stawki B2B, przy której zostaje tyle samo co na etacie, i odwrotnie. Stawkę B2B można wpisać za miesiąc, dzień albo godzinę.
+- Pokazuje też, ile osoba kosztuje firmę: pracodawcę na etacie i klienta na B2B.
+- Ostrzega, gdy coś nie przysługuje, np. Mały ZUS Plus po zbyt dużym przychodzie albo zwolnienie z VAT ponad limit. Przy każdym ostrzeżeniu jest odnośnik do przepisu.
 - Liczy kilka umów naraz, np. dwie umowy o pracę, zlecenie, dzieło albo B2B obok etatu. Uwzględnia też ulgę na dzieci.
 - Pokazuje każdy miesiąc osobno, bo progi podatkowe i limit składek zmieniają wynik w ciągu roku.
 - Przy każdej stawce ma źródło i status, np. „pewne”, „uchwalone” albo „projekt”. Zmiany, które jeszcze nie weszły w życie, można włączyć osobno.
