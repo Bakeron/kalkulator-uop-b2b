@@ -332,8 +332,9 @@ describe("UoP - input edge cases", () => {
 });
 
 describe("UoP - 2027", () => {
-  it("the bill from print 3293 (24% bracket) lowers the tax at 20 000 zł gross", async () => {
-    const file = (await import("../rates/2027.json")).default as RatesFile;
+  it("a passed bill with a 24% bracket lowers the tax at 20 000 zł gross", async () => {
+    const { withBill } = await import("../testing/withBill");
+    const file = withBill((await import("../rates/2027.json")).default as RatesFile);
     const sure = calculateUop(plain(20_000), loadRates(file, "pewne"));
     const bills = calculateUop(plain(20_000), loadRates(file, "z-projektami"));
     // income 17 008 a month; social contributions grow with the higher 30x limit only above it

@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 import rates2026 from "../rates/2026.json";
 import rates2027 from "../rates/2027.json";
 import type { RatesFile } from "../calc/rates";
+import { withBill } from "../testing/withBill";
 import { counted, fileOn, ratesFor, rulesOptions, splitSource, upcomingChanges, valueText } from "./rules";
 
 const f26 = rates2026 as RatesFile;
-const f27 = rates2027 as RatesFile;
+/** 2027 with a passed bill (the real file has none since the veto of 27.11.2026). */
+const f27 = withBill(rates2027 as RatesFile);
 const files = [f26, f27];
 /** Amounts use non-breaking spaces - compare them as plain ones. */
 const plain = (t: string) => t.replace(/[  ]/g, " ");
@@ -48,10 +50,10 @@ describe("rulesOptions", () => {
 
 describe("ratesFor", () => {
   it("loads the year and variant, once", () => {
-    const a = ratesFor({ year: 2027, variant: "z-projektami" });
+    const a = ratesFor({ year: 2027, variant: "z-projektami" }, files);
     expect(a.year).toBe(2027);
     expect(a.pitScale).toHaveLength(3);
-    expect(ratesFor({ year: 2027, variant: "z-projektami" })).toBe(a);
+    expect(ratesFor({ year: 2027, variant: "z-projektami" }, files)).toBe(a);
     expect(ratesFor({ year: 2026, variant: "pewne" }).year).toBe(2026);
   });
 });
@@ -70,7 +72,7 @@ describe("upcomingChanges", () => {
     expect(find("Najniższa składka zdrowotna").what).toBe("432,54 zł → 445,50 zł");
   });
 
-  it("the bill from print 3293 as passed, the old values stay out of the list", () => {
+  it("a passed bill as passed, the old values stay out of the list", () => {
     expect(find("Skala podatkowa", true)).toMatchObject({
       group: "uchwalone",
       what: "12% do 120 000 zł, 32% powyżej → 12% do 130 000 zł, 24% do 150 000 zł, 32% powyżej",
@@ -93,7 +95,7 @@ describe("upcomingChanges", () => {
   it("without the next file - only what waits in today's file", () => {
     const list = upcomingChanges(f27, null);
     expect(list.every((c) => c.pending || !c.inCalc)).toBe(true);
-    expect(list[0]!.from).toBe("po wejściu w życie");
+    expect(list.find((c) => c.pending)!.from).toBe("po wejściu w życie");
   });
 
   it("counted: what the chosen rules put into the result", () => {

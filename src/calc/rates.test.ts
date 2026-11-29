@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import rates2026 from "../rates/2026.json";
 import rates2027 from "../rates/2027.json";
 import { ITEM_KEYS, loadRates, type RatesFile } from "./rates";
+import { withBill } from "../testing/withBill";
 
 const file2026 = rates2026 as RatesFile;
 const file2027 = rates2027 as RatesFile;
@@ -36,11 +37,11 @@ describe("loadRates", () => {
     expect(r.usedPending).toEqual([]);
   });
 
-  it("2027: the bill from print 3293 only with the variant that includes it", () => {
-    const sure = loadRates(file2027, "pewne");
+  it("2027: a passed bill only with the variant that includes it", () => {
+    const sure = loadRates(withBill(file2027), "pewne");
     expect(sure.pitScale).toHaveLength(2);
     expect(sure.authorsCostsLimit).toBe(12_000_000);
-    const bills = loadRates(file2027, "z-projektami");
+    const bills = loadRates(withBill(file2027), "z-projektami");
     expect(bills.pitScale).toEqual([
       { upTo: 13_000_000, rate: 1200 },
       { upTo: 15_000_000, rate: 2400 },
